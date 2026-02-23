@@ -13,6 +13,7 @@ import { Card } from "../components/Card";
 import { IdeaScoreCard } from "../components/IdeaScoreCard";
 import { PainPointsCard } from "../components/PainPointsCard";
 import { CompetitorOpportunityCard } from "../components/CompetitorOpportunityCard";
+import { MarketSizeCards } from "../components/MarketSizeCards";
 import { Heading, Text } from "../components/Typography";
 import { Button } from "../components/Button";
 
@@ -112,6 +113,15 @@ export function ReportScreen({
         {report.competitor_scout?.opportunity && (
           <CompetitorOpportunityCard
             opportunity={report.competitor_scout.opportunity}
+          />
+        )}
+
+        {/* Market Size — TAM / SAM / SOM */}
+        {report.market_analyst && (
+          <MarketSizeCards
+            tam={report.market_analyst.tam}
+            sam={report.market_analyst.sam}
+            som={report.market_analyst.som}
           />
         )}
       </div>

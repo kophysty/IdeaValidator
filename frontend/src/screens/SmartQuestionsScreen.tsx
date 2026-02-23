@@ -1,8 +1,8 @@
-import { Brain, Play } from "lucide-react";
+import { Brain, Play, Building2, Users, Globe } from "lucide-react";
 import type { ContextData, UserAnswers } from "../types";
 import { Layout } from "../components/Layout";
 import { Card, CardHeader } from "../components/Card";
-import { Badge } from "../components/Typography";
+import { Badge } from "../components/ui/badge";
 import { Button } from "../components/Button";
 
 interface SmartQuestionsScreenProps {
@@ -45,17 +45,37 @@ export function SmartQuestionsScreen({
         </Card>
 
         {/* Context Badges */}
-        <div className="flex flex-wrap gap-2">
-          {context.industry && (
-            <Badge color="primary">{context.industry}</Badge>
-          )}
-          {context.customer_type && (
-            <Badge color="accent">{context.customer_type.toUpperCase()}</Badge>
-          )}
-          {context.geography && (
-            <Badge color="success">{context.geography}</Badge>
-          )}
-        </div>
+        {(context.industry || context.customer_type || context.geography) && (
+          <div data-testid="context-badges" className="flex flex-wrap gap-2">
+            {context.industry && (
+              <Badge
+                variant="secondary"
+                className="bg-primary-50 text-primary-700 border-primary-200 px-3 py-1 text-xs font-medium"
+              >
+                <Building2 className="w-3 h-3 mr-1" />
+                {context.industry}
+              </Badge>
+            )}
+            {context.customer_type && (
+              <Badge
+                variant="secondary"
+                className="bg-accent-400/10 text-accent-700 border-accent-400/30 px-3 py-1 text-xs font-medium"
+              >
+                <Users className="w-3 h-3 mr-1" />
+                {context.customer_type.toUpperCase()}
+              </Badge>
+            )}
+            {context.geography && (
+              <Badge
+                variant="secondary"
+                className="bg-success-50 text-success-700 border-success-200 px-3 py-1 text-xs font-medium"
+              >
+                <Globe className="w-3 h-3 mr-1" />
+                {context.geography}
+              </Badge>
+            )}
+          </div>
+        )}
 
         {/* Questions */}
         {questions.map((q) => (

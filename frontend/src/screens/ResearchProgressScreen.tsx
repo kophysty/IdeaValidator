@@ -4,10 +4,6 @@ import {
   BarChart3,
   MessageSquare,
   Calculator,
-  Clock,
-  Loader2,
-  CheckCircle2,
-  XCircle,
 } from "lucide-react";
 import type { AgentName, AgentStatus, FullReport, ContextData } from "../types";
 import { startResearch } from "../lib/api";
@@ -15,6 +11,8 @@ import type { ProgressEvent } from "../lib/api";
 import { Layout } from "../components/Layout";
 import { Card } from "../components/Card";
 import { Heading, Text } from "../components/Typography";
+import { AgentCard } from "../components/AgentCard";
+import type { AgentAccent } from "../components/AgentCard";
 
 /** Track per-agent progress */
 export interface AgentState {
@@ -44,25 +42,13 @@ const agentConfig: Array<{
   key: AgentName;
   label: string;
   icon: typeof Search;
+  accent: AgentAccent;
 }> = [
-  { key: "competitor_scout", label: "Конкуренты", icon: Search },
-  { key: "market_analyst", label: "Рынок", icon: BarChart3 },
-  { key: "user_voice", label: "Отзывы", icon: MessageSquare },
-  { key: "scorer", label: "Оценка", icon: Calculator },
+  { key: "competitor_scout", label: "Конкуренты", icon: Search, accent: "blue" },
+  { key: "market_analyst", label: "Рынок", icon: BarChart3, accent: "green" },
+  { key: "user_voice", label: "Отзывы", icon: MessageSquare, accent: "purple" },
+  { key: "scorer", label: "Оценка", icon: Calculator, accent: "orange" },
 ];
-
-function StatusIcon({ status }: { status: AgentStatus }) {
-  switch (status) {
-    case "pending":
-      return <Clock className="w-5 h-5 text-neutral-400" />;
-    case "running":
-      return <Loader2 className="w-5 h-5 text-primary-500 animate-spin" />;
-    case "done":
-      return <CheckCircle2 className="w-5 h-5 text-success-500" />;
-    case "error":
-      return <XCircle className="w-5 h-5 text-danger-500" />;
-  }
-}
 
 /**
  * Step 3: Research Progress Screen
@@ -144,48 +130,17 @@ export function ResearchProgressScreen({
           </Text>
         </div>
 
-        {agentConfig.map(({ key, label, icon: Icon }) => {
+        {agentConfig.map(({ key, label, icon, accent }) => {
           const agent = agents[key];
-          const isRunning = agent.status === "running";
-          const isDone = agent.status === "done";
-          const isError = agent.status === "error";
-
           return (
-            <Card
+            <AgentCard
               key={key}
-              variant={
-                isRunning
-                  ? "highlight"
-                  : isDone
-                    ? "success"
-                    : isError
-                      ? "danger"
-                      : "default"
-              }
-              padding="md"
-              className="flex items-center gap-4"
-            >
-              <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                  isRunning
-                    ? "bg-primary-100 text-primary-600"
-                    : isDone
-                      ? "bg-success-100 text-success-600"
-                      : isError
-                        ? "bg-danger-100 text-danger-600"
-                        : "bg-neutral-100 text-neutral-500"
-                }`}
-              >
-                <Icon className="w-5 h-5" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h3 className="font-bold text-neutral-900">{label}</h3>
-                <p className="text-sm text-neutral-500 truncate">
-                  {agent.message}
-                </p>
-              </div>
-              <StatusIcon status={agent.status} />
-            </Card>
+              label={label}
+              icon={icon}
+              accent={accent}
+              status={agent.status}
+              message={agent.message}
+            />
           );
         })}
 

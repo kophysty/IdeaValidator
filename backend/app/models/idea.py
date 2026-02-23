@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class IdeaInput(BaseModel):
@@ -45,6 +45,20 @@ class ContextData(BaseModel):
         default=None,
         description="Target customer segment: b2b, b2c, both, or null if unknown",
     )
+
+    @field_validator("customer_type", mode="before")
+    @classmethod
+    def normalize_customer_type(cls, v: str | None) -> str | None:
+        """Accept display labels from the UI and normalize to machine values."""
+        if v is None:
+            return None
+        label_map = {
+            "b2b (бизнесы)": "b2b",
+            "b2c (потребители)": "b2c",
+            "оба": "both",
+        }
+        return label_map.get(v.lower().strip(), v)
+
     industry: str | None = Field(
         default=None,
         description="Industry or market vertical (e.g., 'SaaS', 'FinTech', 'EdTech')",
