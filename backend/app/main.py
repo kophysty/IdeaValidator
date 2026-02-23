@@ -1,0 +1,165 @@
+"""
+IdeaValidator Backend - FastAPI Application.
+
+Main application entry point. Sets up the FastAPI app, middleware, and routes.
+"""
+
+from fastapi import FastAPI, Query
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+from app.config import settings
+from app.services.search_service import search_service
+
+app = FastAPI(
+    title="IdeaValidator API",
+    description="AI-powered startup idea validation service",
+    version="0.1.0",
+)
+
+# Configure CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.on_event("startup")
+async def startup_event() -> None:
+    """Log configuration on startup."""
+    print("=" * 50)
+    print("IdeaValidator Backend Starting...")
+    print("=" * 50)
+    settings.print_startup_info()
+    errors = settings.validate()
+    if errors:
+        print("\nConfiguration warnings:")
+        for error in errors:
+            print(f"  WARNING: {error}")
+    print("=" * 50)
+
+
+@app.get("/api/health")
+async def health_check() -> dict:
+    """Health check endpoint that also reports config status."""
+    return {
+        "status": "ok",
+        "service": "idea-validator",
+        "config": {
+            "anthropic_key_configured": settings.has_anthropic_key,
+            "model": settings.ANTHROPIC_MODEL,
+        },
+    }
+
+
+# ---------------------------------------------------------------------------
+# Request / Response Models
+# ---------------------------------------------------------------------------
+
+class AnalyzeIdeaRequest(BaseModel):
+    """Request body for POST /api/analyze-idea."""
+    description: str = Field(
+        ...,
+        min_length=10,
+        description="Startup idea description (minimum 10 characters)",
+    )
+
+
+class IdeaContext(BaseModel):
+    """Extracted context about the startup idea."""
+    problem: str | None = None
+    solution: str | None = None
+    customer_type: str | None = None
+    industry: str | None = None
+    geography: str | None = None
+
+
+class ClarifyingQuestion(BaseModel):
+    """A clarifying question generated when a context field is null."""
+    field: str
+    question: str
+    options: list[str]
+
+
+class AnalyzeIdeaResponse(BaseModel):
+    """Response body from POST /api/analyze-idea."""
+    context: IdeaContext
+    summary: str
+    questions: list[ClarifyingQuestion]
+
+
+# ---------------------------------------------------------------------------
+# Endpoints
+# ---------------------------------------------------------------------------
+
+@app.post("/api/analyze-idea", response_model=AnalyzeIdeaResponse)
+async def analyze_idea(request: AnalyzeIdeaRequest) -> AnalyzeIdeaResponse:
+    """
+    Analyze a startup idea: extract context, generate summary and clarifying questions.
+
+    This endpoint will use Claude to extract structured context from the idea description.
+    Returns a placeholder response until the LLM service is fully integrated.
+    """
+    # TODO: Integrate with LLM service for real context extraction
+    return AnalyzeIdeaResponse(
+        context=IdeaContext(
+            problem=None,
+            solution=None,
+            customer_type=None,
+            industry=None,
+            geography=None,
+        ),
+        summary=f"Мы получили вашу идею: {request.description[:100]}",
+        questions=[
+            ClarifyingQuestion(
+                field="industry",
+                question="К какой отрасли относится ваш продукт?",
+                options=["SaaS", "E-commerce", "FinTech", "EdTech", "Другое"],
+            ),
+            ClarifyingQuestion(
+                field="customer_type",
+                question="Кто ваш основной клиент?",
+                options=["B2B (бизнесы)", "B2C (потребители)", "Оба"],
+            ),
+            ClarifyingQuestion(
+                field="geography",
+                question="Какой основной рынок для вашего продукта?",
+                options=["Россия / СНГ", "Глобально", "Конкретный регион"],
+            ),
+        ],
+    )
+
+
+# ---------------------------------------------------------------------------
+# Search Endpoints (DuckDuckGo)
+# ---------------------------------------------------------------------------
+
+@app.get("/api/search/web")
+async def search_web(
+    q: str = Query(..., min_length=1, description="Search query"),
+    max_results: int = Query(10, ge=1, le=30, description="Max results"),
+) -> dict:
+    """Perform a DuckDuckGo web search and return structured results."""
+    results = await search_service.web_search(query=q, max_results=max_results)
+    return {
+        "query": q,
+        "count": len(results),
+        "results": [r.to_dict() for r in results],
+    }
+
+
+@app.get("/api/search/news")
+async def search_news(
+    q: str = Query(..., min_length=1, description="Search query"),
+    max_results: int = Query(5, ge=1, le=20, description="Max results"),
+) -> dict:
+    """Perform a DuckDuckGo news search and return structured results."""
+    results = await search_service.news_search(query=q, max_results=max_results)
+    return {
+        "query": q,
+        "count": len(results),
+        "results": [r.to_dict() for r in results],
+    }
