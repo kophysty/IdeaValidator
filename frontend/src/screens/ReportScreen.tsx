@@ -12,6 +12,7 @@ import { Layout } from "../components/Layout";
 import { Card } from "../components/Card";
 import { IdeaScoreCard } from "../components/IdeaScoreCard";
 import { PainPointsCard } from "../components/PainPointsCard";
+import { CompetitorOpportunityCard } from "../components/CompetitorOpportunityCard";
 import { Heading, Text } from "../components/Typography";
 import { Button } from "../components/Button";
 
@@ -105,6 +106,13 @@ export function ReportScreen({
         {/* Pain Points — User Voice */}
         {report.user_voice?.pain_points && report.user_voice.pain_points.length > 0 && (
           <PainPointsCard painPoints={report.user_voice.pain_points} />
+        )}
+
+        {/* Competitor Opportunity Card */}
+        {report.competitor_scout?.opportunity && (
+          <CompetitorOpportunityCard
+            opportunity={report.competitor_scout.opportunity}
+          />
         )}
       </div>
     </Layout>

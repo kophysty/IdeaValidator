@@ -23,3 +23,10 @@ export { IdeaScoreCard } from "./IdeaScoreCard";
 
 // PainPointsCard (Pain points bullet list for report dashboard)
 export { PainPointsCard } from "./PainPointsCard";
+
+// CompetitorOpportunityCard (Gradient accent card for competitor section)
+export { CompetitorOpportunityCard } from "./CompetitorOpportunityCard";
+
+// AgentCard (Research agent status card for Screen 3)
+export { AgentCard } from "./AgentCard";
+export type { AgentAccent, AgentCardProps } from "./AgentCard";
