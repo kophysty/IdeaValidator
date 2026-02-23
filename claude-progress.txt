@@ -1,3 +1,24 @@
+=== Session (Feature #68) - 2026-02-23 ===
+
+COMPLETED:
+- Feature #68: New Analysis Button Flow (PASSING)
+  - Verified 'Новый анализ' button visible on report header (RefreshCw icon + text)
+  - Button correctly calls resetToStart() which resets ALL wizard state:
+    - step → "input", ideaText → "", contextData → null
+    - answers → {}, agentStates → defaults, researchResults → null
+  - Returns to Step 1 (IdeaInputScreen) with empty textarea
+  - Previous idea text NOT pre-filled (counter shows 0/10)
+  - No stale data from previous analysis
+  - Smooth transition with zero console errors
+  - Demo mode (#demo-report) also works: clears hash + reloads page
+  - No mock data patterns in frontend/src/ or backend/
+  - All 6 feature steps verified via browser automation
+
+PROGRESS: 51/68 features passing (~75.0%)
+
+NEXT:
+- Other features to be picked up by orchestrator
+
 === Session (Feature #41) - 2026-02-23 ===
 
 COMPLETED:
