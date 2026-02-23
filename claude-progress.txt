@@ -1,3 +1,39 @@
+=== Session 29 - 2026-02-23 ===
+
+COMPLETED:
+- Feature #43: Screen 3 - Header & Layout (PASSING)
+  - Verified ResearchProgressScreen.tsx component already fully implemented
+  - Header: "Исследуем вашу идею" (h1, centered, bold)
+  - Subtitle: "4 AI-агента работают параллельно" (muted text)
+  - 4 agent cards in vertical layout (space-y-6):
+    - Конкуренты (Search icon)
+    - Рынок (BarChart3 icon)
+    - Отзывы (MessageSquare icon)
+    - Оценка (Calculator icon)
+  - Each card: agent icon, label (h3), status message, status indicator (Clock/Loader2/Check/X)
+  - Layout: neutral background, centered, max-w-2xl, responsive padding
+  - Cards: white bg, rounded-2xl, shadow-sm, border with status-based variants
+  - Uses design system components: Layout, Card, Heading, Text from components/
+  - Uses Lucide React icons for agent types and status indicators
+  - Fixed handleErrorResponse in api.ts: properly formats FastAPI 422 validation errors
+    (was showing "[object Object]", now shows "body → context → customer_type: ...")
+  - Verified via browser automation: full wizard flow input→questions→research
+  - Screenshot confirms clean visual design with all 4 agent cards
+  - No mock data patterns in frontend/src
+
+NOTES:
+- Backend SSE /api/research endpoint sends events with 0.3s-1.0s delays
+- 422 validation error on research endpoint due to context not merging user answers
+  (being fixed by parallel agent with ANSWER_NORMALIZERS in App.tsx)
+- Frontend running on port 5173, backend on port 8090
+
+PROGRESS: 27/68 features passing (~39.7%)
+
+NEXT:
+- Research agent card status animations (spinning for running, check for done)
+- SSE integration for real-time progress updates
+- Research pipeline with actual agent data collection
+
 === Session 28 - 2026-02-23 ===
 
 COMPLETED:
