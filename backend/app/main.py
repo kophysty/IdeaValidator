@@ -12,6 +12,7 @@ from app.models import (
     AnalyzeIdeaResponse,
     ClarifyingQuestion,
     ContextData,
+    FullReport,
     IdeaInput,
 )
 from app.agents.competitor_scout import generate_search_queries
@@ -290,3 +291,77 @@ async def user_voice_reddit(context: ContextData) -> dict:
     """
     result = await collect_reddit_discussions(context)
     return result.to_dict()
+
+
+# ---------------------------------------------------------------------------
+# Report Models Schema Endpoint
+# ---------------------------------------------------------------------------
+
+@app.get("/api/report/schema", response_model=FullReport)
+async def report_schema() -> FullReport:
+    """
+    Return an example FullReport to expose report data models in the OpenAPI schema.
+
+    This endpoint returns a sample report structure. In production, the actual
+    report is delivered via SSE events from the /api/research endpoint.
+    """
+    from app.models.report import (
+        Competitor,
+        CompetitorAnalysis,
+        IdeaScore,
+        MarketData,
+        ScoreCategory,
+        UserVoiceData,
+        UserVoiceItem,
+    )
+
+    return FullReport(
+        competitor_scout=CompetitorAnalysis(
+            competitors=[
+                Competitor(
+                    name="Example Competitor",
+                    url="https://example.com",
+                    description="An example competitor for schema demonstration",
+                    pricing="$10/month",
+                    strengths=["Feature A", "Feature B"],
+                    weaknesses=["Limited support"],
+                ),
+            ],
+            opportunity="Schema example — replace with real data",
+            positioning_summary="Schema example positioning summary",
+        ),
+        market_analyst=MarketData(
+            tam="$4.7B",
+            sam="$840M",
+            som="$50M",
+            stage="growing",
+            cagr="12.5%",
+            sources=["https://example.com/report"],
+        ),
+        user_voice=UserVoiceData(
+            items=[
+                UserVoiceItem(
+                    source="Reddit r/startups",
+                    title="Example Discussion",
+                    url="https://reddit.com/r/startups/example",
+                    summary="An example discussion summary",
+                    sentiment="positive",
+                ),
+            ],
+            pain_points=["Pain point 1", "Pain point 2"],
+            opportunities=["Opportunity 1"],
+        ),
+        scorer=IdeaScore(
+            total=72,
+            categories=[
+                ScoreCategory(name="Рыночный потенциал", score=80, comment="Сильный рынок"),
+                ScoreCategory(name="Уровень конкуренции", score=65, comment="Средняя конкуренция"),
+                ScoreCategory(name="Реализуемость", score=75, comment="Реализуемо"),
+                ScoreCategory(name="Тайминг", score=70, comment="Хороший тайминг"),
+                ScoreCategory(name="Уникальность", score=68, comment="Умеренная уникальность"),
+            ],
+            recommendations=["Рекомендация 1", "Рекомендация 2", "Рекомендация 3"],
+            risks=["Риск 1", "Риск 2"],
+            startup_wisdom="Стартап — это когда ты работаешь 80 часов, чтобы не работать 40.",
+        ),
+    )
