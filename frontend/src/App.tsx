@@ -51,26 +51,6 @@ const DEFAULT_AGENT_STATES: Record<AgentName, AgentState> = {
 // App Component — Wizard State Machine
 // ---------------------------------------------------------------------------
 
-// Temporary test data for report screen footer verification
-const TEST_REPORT: FullReport = {
-  competitor_scout: { competitors: [], opportunity: "Test", positioning_summary: "Test" },
-  market_analyst: { tam: "$1B", sam: "$100M", som: "$10M", stage: "growing", cagr: "15%", sources: [] },
-  user_voice: { items: [], pain_points: ["Test pain point"], opportunities: ["Test opportunity"] },
-  scorer: {
-    total: 72,
-    categories: [
-      { name: "Рыночный потенциал", score: 80, comment: "Test" },
-      { name: "Уровень конкуренции", score: 65, comment: "Test" },
-      { name: "Уникальность", score: 75, comment: "Test" },
-      { name: "Реализуемость", score: 70, comment: "Test" },
-      { name: "Монетизация", score: 68, comment: "Test" },
-    ],
-    recommendations: ["Test rec 1", "Test rec 2", "Test rec 3"],
-    risks: ["Test risk 1", "Test risk 2"],
-    startup_wisdom: "Test wisdom",
-  },
-};
-
 function App() {
   // Current wizard step
   const [step, setStep] = useState<WizardStep>("report");

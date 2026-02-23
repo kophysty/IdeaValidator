@@ -10,6 +10,8 @@ import {
 import type { FullReport } from "../types";
 import { Layout } from "../components/Layout";
 import { Card } from "../components/Card";
+import { IdeaScoreCard } from "../components/IdeaScoreCard";
+import { PainPointsCard } from "../components/PainPointsCard";
 import { Heading, Text } from "../components/Typography";
 import { Button } from "../components/Button";
 
@@ -31,12 +33,6 @@ export function ReportScreen({
   onNewAnalysis,
 }: ReportScreenProps) {
   const { scorer } = report;
-  const scoreColor =
-    scorer.total >= 70
-      ? "text-success-500"
-      : scorer.total >= 40
-        ? "text-warning-500"
-        : "text-danger-500";
 
   // Build radar chart data from score categories
   const radarData = scorer.categories.map((cat) => ({
@@ -46,7 +42,7 @@ export function ReportScreen({
   }));
 
   return (
-    <Layout variant="neutral">
+    <Layout variant="neutral" footer="Powered by SuperMVP.space — AI-first MVP разработка">
       <div data-testid="screen-report" className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
         {/* Header */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -68,15 +64,8 @@ export function ReportScreen({
 
         {/* Score + Radar Chart */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Overall Score */}
-          <Card padding="lg" className="flex flex-col items-center justify-center">
-            <span className={`text-7xl font-bold ${scoreColor}`}>
-              {scorer.total}
-            </span>
-            <Text variant="muted" className="mt-2">
-              из 100
-            </Text>
-          </Card>
+          {/* Overall Score — Circular Progress Bar */}
+          <IdeaScoreCard score={scorer.total} />
 
           {/* Radar Chart (Recharts) */}
           <Card padding="md">
@@ -113,17 +102,10 @@ export function ReportScreen({
           </Card>
         </div>
 
-        {/* Placeholder for full report sections */}
-        <Card>
-          <Text variant="muted" className="text-center">
-            Report dashboard sections will be rendered here
-          </Text>
-        </Card>
-
-        {/* Footer */}
-        <Text variant="caption" className="text-center">
-          Powered by SuperMVP.space — AI-first MVP разработка
-        </Text>
+        {/* Pain Points — User Voice */}
+        {report.user_voice?.pain_points && report.user_voice.pain_points.length > 0 && (
+          <PainPointsCard painPoints={report.user_voice.pain_points} />
+        )}
       </div>
     </Layout>
   );
