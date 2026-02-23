@@ -39,7 +39,7 @@ export type ResearchReport = FullReport;
 // Base URL for API requests.
 // In development with Vite proxy, we use relative paths ("/api/...").
 // Can be overridden for production or direct backend access.
-const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8085";
+const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8090";
 
 // ---------------------------------------------------------------------------
 // Error Handling
@@ -69,10 +69,25 @@ async function handleErrorResponse(response: Response): Promise<never> {
     const body = await response.json();
     details = body;
     // FastAPI typically returns { "detail": "..." } on errors
-    message =
-      typeof body === "object" && body !== null && "detail" in body
-        ? String(body.detail)
-        : `HTTP ${response.status}: ${response.statusText}`;
+    // For 422 validation errors, detail is an array of objects
+    if (typeof body === "object" && body !== null && "detail" in body) {
+      const detail = body.detail;
+      if (typeof detail === "string") {
+        message = detail;
+      } else if (Array.isArray(detail)) {
+        // FastAPI validation errors: [{loc: [...], msg: "...", type: "..."}]
+        message = detail
+          .map((err: { msg?: string; loc?: string[] }) => {
+            const loc = err.loc ? err.loc.join(" → ") : "";
+            return loc ? `${loc}: ${err.msg}` : (err.msg ?? String(err));
+          })
+          .join("; ");
+      } else {
+        message = JSON.stringify(detail);
+      }
+    } else {
+      message = `HTTP ${response.status}: ${response.statusText}`;
+    }
   } catch {
     message = `HTTP ${response.status}: ${response.statusText}`;
   }
@@ -159,7 +174,8 @@ function parseSSEChunk(
   text: string,
   buffer: { current: string },
 ): Array<{ event: string; data: string }> {
-  buffer.current += text;
+  // Normalize line endings: \r\n → \n, standalone \r → \n
+  buffer.current += text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
   const events: Array<{ event: string; data: string }> = [];
 
   // Split on double newlines (event boundaries)

@@ -86,6 +86,10 @@ export function SmartQuestionsScreen({
           fullWidth
           icon={<Play className="w-5 h-5" />}
           onClick={onStartResearch}
+          disabled={
+            questions.length > 0 &&
+            questions.some((q) => !answers[q.field])
+          }
         >
           {questions.length === 0 ? "Всё верно, начать анализ" : "Начать анализ"}
         </Button>

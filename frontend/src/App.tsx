@@ -76,14 +76,28 @@ function App() {
 
   // -------------------------------------------------------------------------
   // Transition: Step 2 → Step 3 (goToResearch)
-  // Called when user clicks "Начать анализ" after answering questions
+  // Called when user clicks "Начать анализ" after answering questions.
+  // Merges user answers into context data before transitioning.
   // -------------------------------------------------------------------------
   const goToResearch = useCallback(() => {
+    // Merge user answers into context data
+    if (contextData && Object.keys(answers).length > 0) {
+      const mergedContext = { ...contextData.context };
+      for (const [field, value] of Object.entries(answers)) {
+        if (field in mergedContext) {
+          (mergedContext as Record<string, unknown>)[field] = value;
+        }
+      }
+      setContextData((prev) =>
+        prev ? { ...prev, context: mergedContext } : prev
+      );
+    }
+
     // Reset agent states to pending
     setAgentStates({ ...DEFAULT_AGENT_STATES });
     setResearchResults(null);
     setStep("research");
-  }, []);
+  }, [contextData, answers]);
 
   // -------------------------------------------------------------------------
   // Transition: Step 3 → Step 4 (goToReport)
@@ -149,6 +163,11 @@ function App() {
         <ResearchProgressScreen
           agents={agentStates}
           onComplete={goToReport}
+          ideaText={ideaText}
+          context={contextData?.context}
+          onAgentUpdate={(agent, state) => {
+            setAgentStates((prev) => ({ ...prev, [agent]: state }));
+          }}
         />
       );
 

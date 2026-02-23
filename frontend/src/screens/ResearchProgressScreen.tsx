@@ -83,13 +83,22 @@ export function ResearchProgressScreen({
   );
   const [error, setError] = useState<string | null>(null);
   const handleRef = useRef<{ abort: () => void } | null>(null);
+  const startedRef = useRef(false);
+
+  // Stable refs for callbacks to avoid re-triggering useEffect
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+  const onAgentUpdateRef = useRef(onAgentUpdate);
+  onAgentUpdateRef.current = onAgentUpdate;
 
   // Use local agents when SSE is active, otherwise use external
   const agents = ideaText && context ? localAgents : externalAgents;
 
-  // Start SSE stream when component mounts (if ideaText and context are provided)
+  // Start SSE stream once when component mounts (if ideaText and context are provided)
   useEffect(() => {
     if (!ideaText || !context) return;
+    if (startedRef.current) return; // Only start once
+    startedRef.current = true;
 
     // Reset states
     setLocalAgents({ ...DEFAULT_AGENT_STATES });
@@ -105,10 +114,10 @@ export function ResearchProgressScreen({
           ...prev,
           [progress.agent]: newState,
         }));
-        onAgentUpdate?.(progress.agent, newState);
+        onAgentUpdateRef.current?.(progress.agent, newState);
       },
       onReport: (report: FullReport) => {
-        onComplete(report);
+        onCompleteRef.current(report);
       },
       onError: (err: Error) => {
         console.error("Research SSE error:", err);
@@ -120,8 +129,10 @@ export function ResearchProgressScreen({
 
     return () => {
       handle.abort();
+      startedRef.current = false; // Allow restart if remounted
     };
-  }, [ideaText, context, onComplete, onAgentUpdate]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ideaText, context]);
 
   return (
     <Layout variant="neutral" centered>
