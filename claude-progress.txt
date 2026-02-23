@@ -1,3 +1,25 @@
+=== Session 28 - 2026-02-23 ===
+
+COMPLETED:
+- Feature #35: Screen 1 - Idea Input Form (PASSING)
+  - Replaced plain HTML <textarea> with shadcn/ui Textarea component (@/components/ui/textarea)
+  - Added character count display (N/10) on right side with color change (gray < 10, green >= 10)
+  - Added dynamic validation hint on left side:
+    - Empty: "Минимум 10 символов" (gray)
+    - Too short: "Ещё N символов" (red)
+    - Valid: "Готово к анализу" (gray)
+  - Placeholder text verified: "Опишите вашу стартап-идею в 1-2 предложениях"
+  - Min 10 char validation confirmed (button disabled/enabled)
+  - All 5 feature steps verified via browser automation
+  - Zero console errors, zero warnings
+  - No mock data patterns in source
+
+PROGRESS: 30/68 features passing (~44.1%)
+
+NEXT:
+- Frontend: SSE streaming, report dashboard sections
+- Backend: Research orchestrator, scorer, SSE endpoints
+
 === Session 27 - 2026-02-23 ===
 
 COMPLETED:
