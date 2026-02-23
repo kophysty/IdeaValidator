@@ -6,9 +6,14 @@ Main application entry point. Sets up the FastAPI app, middleware, and routes.
 
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
 
 from app.config import settings
+from app.models import (
+    AnalyzeIdeaResponse,
+    ClarifyingQuestion,
+    ContextData,
+    IdeaInput,
+)
 from app.services.hn_service import hn_service
 from app.services.llm_service import LLMServiceError, llm_service
 from app.services.reddit_service import reddit_service
@@ -60,47 +65,11 @@ async def health_check() -> dict:
 
 
 # ---------------------------------------------------------------------------
-# Request / Response Models
-# ---------------------------------------------------------------------------
-
-class AnalyzeIdeaRequest(BaseModel):
-    """Request body for POST /api/analyze-idea."""
-    description: str = Field(
-        ...,
-        min_length=10,
-        description="Startup idea description (minimum 10 characters)",
-    )
-
-
-class IdeaContext(BaseModel):
-    """Extracted context about the startup idea."""
-    problem: str | None = None
-    solution: str | None = None
-    customer_type: str | None = None
-    industry: str | None = None
-    geography: str | None = None
-
-
-class ClarifyingQuestion(BaseModel):
-    """A clarifying question generated when a context field is null."""
-    field: str
-    question: str
-    options: list[str]
-
-
-class AnalyzeIdeaResponse(BaseModel):
-    """Response body from POST /api/analyze-idea."""
-    context: IdeaContext
-    summary: str
-    questions: list[ClarifyingQuestion]
-
-
-# ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
 
 @app.post("/api/analyze-idea", response_model=AnalyzeIdeaResponse)
-async def analyze_idea(request: AnalyzeIdeaRequest) -> AnalyzeIdeaResponse:
+async def analyze_idea(request: IdeaInput) -> AnalyzeIdeaResponse:
     """
     Analyze a startup idea: extract context, generate summary and clarifying questions.
 
@@ -109,7 +78,7 @@ async def analyze_idea(request: AnalyzeIdeaRequest) -> AnalyzeIdeaResponse:
     """
     # TODO: Integrate with LLM service for real context extraction
     return AnalyzeIdeaResponse(
-        context=IdeaContext(
+        context=ContextData(
             problem=None,
             solution=None,
             customer_type=None,
