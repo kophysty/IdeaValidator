@@ -3,7 +3,6 @@ IdeaValidator Backend - FastAPI Application.
 
 Main application entry point. Sets up the FastAPI app, middleware, and routes.
 """
-# Force reload trigger
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
