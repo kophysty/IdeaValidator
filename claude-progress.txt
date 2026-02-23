@@ -357,3 +357,37 @@ NEXT:
 - Backend needs: Research agents using search + llm + hn services
 - Backend needs: SSE streaming orchestrator for research progress
 - Frontend needs: Report dashboard sections, charts, SSE integration
+
+=== Session 12 - 2026-02-23 ===
+
+COMPLETED:
+- Feature #14: Reddit RSS Service (PASSING)
+  - Created/verified backend/app/services/reddit_service.py
+  - Implemented async search_reddit(query, subreddits=['startups','SaaS','Entrepreneur']) function
+  - Uses feedparser (via asyncio.to_thread) to parse RSS results
+  - Uses httpx.AsyncClient for async HTTP requests with User-Agent and timeouts
+  - RedditPost dataclass extracts: title, link, summary, subreddit, author, published
+  - URL pattern: https://www.reddit.com/r/{subreddit}/search/.rss?q={query}&sort=relevance&t=year
+  - Concurrent fetching from all 3 subreddits via asyncio.gather()
+  - HTML cleanup in summaries (strips tags, unescapes entities, truncates to 500 chars)
+  - Deduplication by link URL across subreddits
+  - Graceful error handling: HTTPStatusError, RequestError, generic Exception — all return []
+  - RedditService class with singleton pattern for consistency with other services
+  - /api/search/reddit GET endpoint in main.py
+  - Verified via curl: 25 real Reddit posts returned for "saas startup" query
+  - Verified via Swagger UI: endpoint visible and executable, returns 200 with real data
+  - Browser automation verified: Zero console errors
+  - No mock data patterns in source
+
+NOTES:
+- Port 8087 used for testing (other ports occupied by parallel agents)
+- reddit_service.py was initially committed by session 8 agent alongside llm_service
+- Parallel agents also working on hn_service, models, frontend components
+
+PROGRESS: 8/68 features passing (~11.8%) per latest stats
+
+NEXT:
+- Backend needs: Research agents using search + reddit + hn + llm services
+- Backend needs: SSE streaming orchestrator for research progress
+- Backend needs: Context extraction and scoring via LLM
+- Frontend needs: Report dashboard sections, charts, SSE integration
