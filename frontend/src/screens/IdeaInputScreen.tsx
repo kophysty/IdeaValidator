@@ -6,6 +6,7 @@ import { Layout } from "../components/Layout";
 import { Card } from "../components/Card";
 import { Heading, Text } from "../components/Typography";
 import { Button } from "../components/Button";
+import { Textarea } from "@/components/ui/textarea";
 
 interface IdeaInputScreenProps {
   onSubmit: (ideaText: string, response: AnalyzeIdeaResponse) => void;
@@ -59,13 +60,39 @@ export function IdeaInputScreen({ onSubmit }: IdeaInputScreenProps) {
         </Text>
 
         <div className="space-y-4">
-          <textarea
-            className="w-full h-32 p-4 border border-neutral-200 rounded-xl text-neutral-700 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none text-base"
-            placeholder="Опишите вашу стартап-идею в 1-2 предложениях"
-            value={idea}
-            onChange={(e) => setIdea(e.target.value)}
-            data-testid="idea-input"
-          />
+          <div className="space-y-2">
+            <Textarea
+              className="min-h-32 p-4 rounded-xl text-neutral-700 placeholder-neutral-400 resize-none text-base focus-visible:ring-primary-500/50 focus-visible:border-primary-500"
+              placeholder="Опишите вашу стартап-идею в 1-2 предложениях"
+              value={idea}
+              onChange={(e) => setIdea(e.target.value)}
+              data-testid="idea-input"
+            />
+            <div className="flex items-center justify-between px-1">
+              <p
+                className={`text-xs transition-colors ${
+                  idea.trim().length > 0 && idea.trim().length < 10
+                    ? "text-danger-500"
+                    : "text-neutral-400"
+                }`}
+                data-testid="validation-hint"
+              >
+                {idea.trim().length === 0
+                  ? "Минимум 10 символов"
+                  : idea.trim().length < 10
+                    ? `Ещё ${10 - idea.trim().length} символов`
+                    : "Готово к анализу"}
+              </p>
+              <span
+                className={`text-xs tabular-nums ${
+                  idea.trim().length < 10 ? "text-neutral-400" : "text-success-500"
+                }`}
+                data-testid="char-count"
+              >
+                {idea.trim().length}/10
+              </span>
+            </div>
+          </div>
           {error && (
             <div
               className="bg-danger-50 border border-danger-200 rounded-xl p-3 text-danger-700 text-sm"
