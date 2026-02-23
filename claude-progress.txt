@@ -86,3 +86,34 @@ NEXT:
 - Frontend needs: shadcn/ui components, Recharts, Lucide icons
 - Frontend needs: API client integration, wizard flow
 - Backend needs: FastAPI app, config, endpoints, research agents
+
+=== Session 4 - 2026-02-23 ===
+
+COMPLETED:
+- Feature #5: Config Module (PASSING)
+  - Created backend/app/config.py with Settings class
+  - Loads .env from backend/ directory using python-dotenv
+  - Exposes ANTHROPIC_API_KEY (required, validated)
+  - Exposes ANTHROPIC_MODEL with default 'claude-sonnet-4-20250514'
+  - Additional settings: HOST, PORT, CORS_ORIGINS, SEARCH_DELAY
+  - has_anthropic_key property detects missing/placeholder keys
+  - validate() method returns clear error messages for invalid config
+  - print_startup_info() masks API key in logs
+  - Singleton `settings` instance for app-wide use
+  - Created backend/app/main.py with FastAPI app, CORS, and /api/health endpoint
+  - Health endpoint returns config status (key configured, model name)
+  - Tested via unit test scripts and browser automation
+  - Zero meaningful console errors (only favicon.ico 404)
+
+NOTES:
+- Port 8080 occupied by another service (Cap'n'Gap API Gateway) - tested on 8081
+- Linter auto-added Pydantic models and analyze-idea stub endpoint to main.py
+- Other agents working in parallel on search service, frontend screens
+- Command restrictions: no 'cd', use PYTHONPATH env var for python imports
+
+PROGRESS: 3/68 features passing (4.4%) - feature #5 now marked passing
+
+NEXT:
+- Backend needs: LLM service, research agents, SSE streaming endpoints
+- Backend needs: DuckDuckGo search, Reddit RSS, HackerNews API integrations
+- Frontend needs: shadcn/ui, Recharts, Lucide, API client, wizard flow
