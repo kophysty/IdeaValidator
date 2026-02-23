@@ -34,6 +34,8 @@ from app.agents.user_voice import (
     collect_reddit_discussions,
     generate_hn_keywords,
     generate_reddit_queries,
+    synthesize_user_voice,
+    research as user_voice_research,
 )
 from app.services.hn_service import hn_service
 from app.services.llm_service import LLMServiceError, llm_service
@@ -384,6 +386,29 @@ async def user_voice_reddit(context: ContextData) -> dict:
     """
     result = await collect_reddit_discussions(context)
     return result.to_dict()
+
+
+@app.post("/api/user-voice/research")
+async def user_voice_research_endpoint(context: ContextData) -> dict:
+    """
+    Run the full User Voice research pipeline.
+
+    Collects HN and Reddit discussions in parallel, sends combined results
+    to Claude for synthesis, and returns UserVoiceData with:
+    - Discussion items with sentiment (positive/negative/neutral) and Russian summaries
+    - 3-5 pain points in Russian
+    - 2-3 opportunities in Russian
+
+    Requires ANTHROPIC_API_KEY to be configured for Claude synthesis.
+    """
+    try:
+        user_voice_data = await user_voice_research(context)
+        return user_voice_data.model_dump()
+    except LLMServiceError as e:
+        raise HTTPException(
+            status_code=503,
+            detail=f"LLM service error: {str(e)}",
+        )
 
 
 # ---------------------------------------------------------------------------

@@ -2,7 +2,10 @@
 
 from app.agents.competitor_scout import (
     CompetitorSearchQueries,
+    collect_search_results,
     generate_search_queries,
+    research as competitor_research,
+    synthesize_competitors,
 )
 from app.agents.market_analyst import (
     MarketAnalyst,
@@ -19,11 +22,16 @@ from app.agents.user_voice import (
     collect_reddit_discussions,
     generate_hn_keywords,
     generate_reddit_queries,
+    synthesize_user_voice,
+    research as user_voice_research,
 )
 
 __all__ = [
     "CompetitorSearchQueries",
+    "collect_search_results",
+    "competitor_research",
     "generate_search_queries",
+    "synthesize_competitors",
     "HNDiscussion",
     "MarketAnalyst",
     "MarketData",
@@ -36,4 +44,6 @@ __all__ = [
     "collect_reddit_discussions",
     "generate_hn_keywords",
     "generate_reddit_queries",
+    "synthesize_user_voice",
+    "user_voice_research",
 ]
