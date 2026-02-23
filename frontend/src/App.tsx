@@ -16,6 +16,27 @@ import {
 import type { AgentState } from "./screens";
 
 // ---------------------------------------------------------------------------
+// Normalize human-readable answer options to backend-compatible values.
+// The analyze-idea endpoint returns friendly labels (e.g. "B2B (бизнесы)")
+// but the context fields expect machine values (e.g. "b2b").
+// ---------------------------------------------------------------------------
+const ANSWER_NORMALIZERS: Record<string, Record<string, string>> = {
+  customer_type: {
+    "B2B (бизнесы)": "b2b",
+    "B2C (потребители)": "b2c",
+    "Оба": "both",
+    b2b: "b2b",
+    b2c: "b2c",
+    both: "both",
+  },
+};
+
+function normalizeAnswer(field: string, value: string): string {
+  const normalizer = ANSWER_NORMALIZERS[field];
+  return normalizer?.[value] ?? value;
+}
+
+// ---------------------------------------------------------------------------
 // Default agent states (all pending at start)
 // ---------------------------------------------------------------------------
 
@@ -30,12 +51,32 @@ const DEFAULT_AGENT_STATES: Record<AgentName, AgentState> = {
 // App Component — Wizard State Machine
 // ---------------------------------------------------------------------------
 
+// Temporary test data for report screen footer verification
+const TEST_REPORT: FullReport = {
+  competitor_scout: { competitors: [], opportunity: "Test", positioning_summary: "Test" },
+  market_analyst: { tam: "$1B", sam: "$100M", som: "$10M", stage: "growing", cagr: "15%", sources: [] },
+  user_voice: { items: [], pain_points: ["Test pain point"], opportunities: ["Test opportunity"] },
+  scorer: {
+    total: 72,
+    categories: [
+      { name: "Рыночный потенциал", score: 80, comment: "Test" },
+      { name: "Уровень конкуренции", score: 65, comment: "Test" },
+      { name: "Уникальность", score: 75, comment: "Test" },
+      { name: "Реализуемость", score: 70, comment: "Test" },
+      { name: "Монетизация", score: 68, comment: "Test" },
+    ],
+    recommendations: ["Test rec 1", "Test rec 2", "Test rec 3"],
+    risks: ["Test risk 1", "Test risk 2"],
+    startup_wisdom: "Test wisdom",
+  },
+};
+
 function App() {
   // Current wizard step
-  const [step, setStep] = useState<WizardStep>("input");
+  const [step, setStep] = useState<WizardStep>("report");
 
   // Step 1: User's idea text
-  const [ideaText, setIdeaText] = useState<string>("");
+  const [ideaText, setIdeaText] = useState<string>("SaaS platform for automated testing");
 
   // Step 2: Context extracted by LLM + clarifying questions
   const [contextData, setContextData] = useState<{
@@ -54,7 +95,7 @@ function App() {
 
   // Step 4: Final research report
   const [researchResults, setResearchResults] = useState<FullReport | null>(
-    null
+    TEST_REPORT
   );
 
   // -------------------------------------------------------------------------
@@ -80,12 +121,13 @@ function App() {
   // Merges user answers into context data before transitioning.
   // -------------------------------------------------------------------------
   const goToResearch = useCallback(() => {
-    // Merge user answers into context data
+    // Merge user answers into context data (normalizing values for the backend)
     if (contextData && Object.keys(answers).length > 0) {
       const mergedContext = { ...contextData.context };
       for (const [field, value] of Object.entries(answers)) {
         if (field in mergedContext) {
-          (mergedContext as Record<string, unknown>)[field] = value;
+          (mergedContext as Record<string, unknown>)[field] =
+            normalizeAnswer(field, value);
         }
       }
       setContextData((prev) =>
