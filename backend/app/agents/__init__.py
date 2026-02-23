@@ -13,6 +13,12 @@ from app.agents.market_analyst import (
     MarketSearchQueries,
     market_analyst,
 )
+from app.agents.scorer import (
+    CATEGORY_WEIGHTS,
+    EXPECTED_CATEGORIES,
+    score as scorer_score,
+    research as scorer_research,
+)
 from app.agents.user_voice import (
     HNDiscussion,
     RedditDiscussion,
@@ -27,7 +33,9 @@ from app.agents.user_voice import (
 )
 
 __all__ = [
+    "CATEGORY_WEIGHTS",
     "CompetitorSearchQueries",
+    "EXPECTED_CATEGORIES",
     "collect_search_results",
     "competitor_research",
     "generate_search_queries",
@@ -38,6 +46,8 @@ __all__ = [
     "MarketSearchQueries",
     "market_analyst",
     "RedditDiscussion",
+    "scorer_research",
+    "scorer_score",
     "UserVoiceHNResult",
     "UserVoiceRedditResult",
     "collect_hn_discussions",

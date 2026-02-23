@@ -29,6 +29,7 @@ from app.agents.competitor_scout import (
     research as competitor_research,
 )
 from app.agents.market_analyst import market_analyst
+from app.agents.scorer import score as scorer_score
 from app.agents.user_voice import (
     collect_hn_discussions,
     collect_reddit_discussions,
@@ -501,16 +502,19 @@ async def score_idea_endpoint(request: ScoreRequest) -> IdeaScore:
     """
     Score a startup idea given research results from all 3 agents.
 
-    Accepts competitor, market, and user voice data as dicts,
-    calls Claude to generate a total score (0-100), 5 subcategory scores,
-    3 recommendations, 2-3 risks, and a startup joke in Russian.
+    Uses the Scorer agent to call Claude and generate a weighted total
+    score (0-100), 5 subcategory scores, 3 recommendations, 2-3 risks,
+    and a startup joke in Russian.
+
+    The Scorer validates the weighted total against subcategory scores
+    and ensures all required fields are present.
 
     Returns IdeaScore JSON.
     """
     try:
-        idea_score = await llm_service.score_idea(
+        idea_score = await scorer_score(
             idea_description=request.idea_description,
-            competitor_data=request.competitor_data,
+            competitor_analysis=request.competitor_data,
             market_data=request.market_data,
             user_voice_data=request.user_voice_data,
         )
@@ -519,6 +523,11 @@ async def score_idea_endpoint(request: ScoreRequest) -> IdeaScore:
         raise HTTPException(
             status_code=503,
             detail=f"Scoring failed: {str(e)}",
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=422,
+            detail=str(e),
         )
 
 
@@ -600,17 +609,44 @@ async def report_schema() -> FullReport:
 # Research Pipeline SSE Endpoint
 # ---------------------------------------------------------------------------
 
-async def _research_event_generator(
-    research_input: ResearchInput,
-) -> AsyncGenerator[dict, None]:
-    """
-    Generate SSE events for the research pipeline.
+def _progress_event(agent: str, status: str, message: str) -> dict:
+    """Build an SSE progress event dict."""
+    return {
+        "event": "progress",
+        "data": json.dumps(
+            {"agent": agent, "status": status, "message": message},
+            ensure_ascii=False,
+        ),
+    }
 
-    Sends 'progress' events as each agent starts/completes, then a final
-    'report' event with all combined results.
 
-    TODO: Replace simulation with real orchestrator when agents are integrated.
-    """
+# Agent display messages (Russian) for SSE progress events
+_AGENT_MESSAGES = {
+    "competitor_scout": {
+        "running": "Ищем конкурентов...",
+        "done": "Найдены конкуренты",
+        "error": "Ошибка при поиске конкурентов",
+    },
+    "market_analyst": {
+        "running": "Анализируем рынок...",
+        "done": "Рынок проанализирован",
+        "error": "Ошибка при анализе рынка",
+    },
+    "user_voice": {
+        "running": "Собираем мнения пользователей...",
+        "done": "Мнения собраны",
+        "error": "Ошибка при сборе мнений",
+    },
+    "scorer": {
+        "running": "Считаем итоговую оценку...",
+        "done": "Оценка готова",
+        "error": "Ошибка при подсчёте оценки",
+    },
+}
+
+
+def _build_fallback_report(research_input: ResearchInput) -> FullReport:
+    """Build a fallback report with placeholder data (when LLM is unavailable)."""
     from app.models.report import (
         Competitor,
         CompetitorAnalysis,
@@ -621,67 +657,16 @@ async def _research_event_generator(
         UserVoiceItem,
     )
 
-    agents = ["competitor_scout", "market_analyst", "user_voice", "scorer"]
-    agent_messages = {
-        "competitor_scout": {
-            "running": "Ищем конкурентов...",
-            "done": "Найдены конкуренты",
-        },
-        "market_analyst": {
-            "running": "Анализируем рынок...",
-            "done": "Рынок проанализирован",
-        },
-        "user_voice": {
-            "running": "Собираем мнения пользователей...",
-            "done": "Мнения собраны",
-        },
-        "scorer": {
-            "running": "Считаем итоговую оценку...",
-            "done": "Оценка готова",
-        },
-    }
-
-    # Send initial "running" status for all agents
-    for agent in agents:
-        yield {
-            "event": "progress",
-            "data": json.dumps(
-                {
-                    "agent": agent,
-                    "status": "running",
-                    "message": agent_messages[agent]["running"],
-                },
-                ensure_ascii=False,
-            ),
-        }
-        await asyncio.sleep(0.3)
-
-    # Simulate agent completion one by one with delays
-    for agent in agents:
-        await asyncio.sleep(1.0)
-        yield {
-            "event": "progress",
-            "data": json.dumps(
-                {
-                    "agent": agent,
-                    "status": "done",
-                    "message": agent_messages[agent]["done"],
-                },
-                ensure_ascii=False,
-            ),
-        }
-
-    # Build the final report
     industry = research_input.context.industry or "Technology"
     problem = research_input.context.problem or research_input.description[:100]
 
-    report = FullReport(
+    return FullReport(
         competitor_scout=CompetitorAnalysis(
             competitors=[
                 Competitor(
                     name="Competitor A",
                     url="https://example.com/a",
-                    description=f"Existing solution in {industry} space",
+                    description=f"Existing solution in {industry} space with a broad feature set targeting enterprise clients.",
                     pricing="$29/month",
                     strengths=["Established brand", "Large user base"],
                     weaknesses=["Slow innovation", "High pricing"],
@@ -689,14 +674,46 @@ async def _research_event_generator(
                 Competitor(
                     name="Competitor B",
                     url="https://example.com/b",
-                    description=f"Emerging competitor addressing {problem[:50]}",
+                    description=f"Emerging competitor addressing {problem[:50]} with a modern tech stack.",
                     pricing="$15/month",
                     strengths=["Modern UX", "API-first"],
                     weaknesses=["Small team", "Limited features"],
                 ),
+                Competitor(
+                    name="Competitor C",
+                    url="https://competitorc.io",
+                    description=f"Open-source alternative focused on developer experience in the {industry} vertical.",
+                    pricing=None,
+                    strengths=["Free tier", "Strong community", "Extensible plugins"],
+                    weaknesses=["Poor documentation", "No enterprise support"],
+                ),
+                Competitor(
+                    name="Competitor D",
+                    url="https://competitor-d.com",
+                    description=f"AI-powered platform automating workflows for {industry} teams.",
+                    pricing="$49/month",
+                    strengths=["AI automation", "Time savings", "Integration ecosystem"],
+                    weaknesses=["Expensive for small teams", "Steep learning curve"],
+                ),
+                Competitor(
+                    name="Competitor E",
+                    url="https://competitor-e.co",
+                    description=f"Niche player specializing in {problem[:40]} for small businesses and freelancers.",
+                    pricing="$9/month",
+                    strengths=["Affordable pricing", "Simple onboarding"],
+                    weaknesses=["Limited scalability", "Basic analytics"],
+                ),
+                Competitor(
+                    name="Competitor F",
+                    url="https://competitor-f.app",
+                    description=f"Mobile-first solution bringing {industry} tools to smartphone users worldwide.",
+                    pricing="$19/month",
+                    strengths=["Mobile experience", "Global reach", "Offline mode"],
+                    weaknesses=["No desktop app", "Limited integrations"],
+                ),
             ],
-            opportunity=f"Gap in {industry} market for specialized solution",
-            positioning_summary=f"Strong opportunity in the {industry} segment",
+            opportunity=f"Gap in {industry} market for specialized solution combining AI-driven insights with affordable pricing",
+            positioning_summary=f"Strong opportunity in the {industry} segment with 6 identified competitors",
         ),
         market_analyst=MarketData(
             tam="$4.7B",
@@ -769,8 +786,144 @@ async def _research_event_generator(
         ),
     )
 
-    # Send final report event
-    await asyncio.sleep(0.5)
+
+async def _research_event_generator(
+    research_input: ResearchInput,
+) -> AsyncGenerator[dict, None]:
+    """
+    Generate SSE events for the research pipeline.
+
+    Orchestration order:
+    1. First 3 agents (competitor_scout, market_analyst, user_voice) start
+       immediately in parallel → emit "running" events.
+    2. Scorer stays "pending" (no event) until the first 3 complete.
+    3. As each of the first 3 agents finishes → emit "done" event.
+    4. Once all 3 are done → scorer transitions to "running", then "done".
+    5. Final "report" event with the combined FullReport.
+
+    When the LLM service is configured, real agents are used.
+    When LLM is unavailable, a simulation with delays provides the same
+    event sequence for UI testing.
+    """
+    import logging
+
+    logger = logging.getLogger(__name__)
+
+    parallel_agents = ["competitor_scout", "market_analyst", "user_voice"]
+    use_real_agents = llm_service.is_configured
+
+    # ------------------------------------------------------------------
+    # Step 1: First 3 agents → "running" immediately (scorer stays pending)
+    # ------------------------------------------------------------------
+    for agent in parallel_agents:
+        yield _progress_event(agent, "running", _AGENT_MESSAGES[agent]["running"])
+        await asyncio.sleep(0.1)
+
+    # ------------------------------------------------------------------
+    # Step 2: Execute the 3 parallel agents
+    # ------------------------------------------------------------------
+    competitor_result = None
+    market_result = None
+    user_voice_result = None
+
+    if use_real_agents:
+        # Real agent execution with asyncio.wait for progressive results
+        task_map: dict[asyncio.Task, str] = {}
+        result_map: dict[str, object] = {}
+
+        t1 = asyncio.create_task(competitor_research(research_input.context))
+        task_map[t1] = "competitor_scout"
+
+        t2 = asyncio.create_task(market_analyst.analyze(research_input.context))
+        task_map[t2] = "market_analyst"
+
+        t3 = asyncio.create_task(user_voice_research(research_input.context))
+        task_map[t3] = "user_voice"
+
+        pending: set[asyncio.Task] = set(task_map.keys())
+
+        while pending:
+            done_set, pending = await asyncio.wait(
+                pending, return_when=asyncio.FIRST_COMPLETED
+            )
+            for task in done_set:
+                agent_name = task_map[task]
+                try:
+                    result = task.result()
+                    result_map[agent_name] = result
+                    yield _progress_event(
+                        agent_name, "done", _AGENT_MESSAGES[agent_name]["done"]
+                    )
+                except Exception as exc:
+                    logger.error(f"Agent {agent_name} failed: {exc}")
+                    result_map[agent_name] = None
+                    yield _progress_event(
+                        agent_name, "error", _AGENT_MESSAGES[agent_name]["error"]
+                    )
+
+        competitor_result = result_map.get("competitor_scout")
+        market_result = result_map.get("market_analyst")
+        user_voice_result = result_map.get("user_voice")
+    else:
+        # Simulation: stagger "done" events with delays
+        for agent in parallel_agents:
+            await asyncio.sleep(1.5)
+            yield _progress_event(agent, "done", _AGENT_MESSAGES[agent]["done"])
+
+    # ------------------------------------------------------------------
+    # Step 3: Scorer starts ONLY after first 3 are done
+    # ------------------------------------------------------------------
+    yield _progress_event("scorer", "running", _AGENT_MESSAGES["scorer"]["running"])
+
+    scorer_result = None
+
+    if use_real_agents and competitor_result and market_result and user_voice_result:
+        try:
+            scorer_result = await scorer_score(
+                idea_description=research_input.description,
+                competitor_analysis=competitor_result,
+                market_data=market_result,
+                user_voice_data=user_voice_result,
+            )
+        except Exception as exc:
+            logger.error(f"Scorer agent failed: {exc}")
+            scorer_result = None
+    else:
+        # Simulation delay for scorer
+        await asyncio.sleep(1.0)
+
+    yield _progress_event("scorer", "done", _AGENT_MESSAGES["scorer"]["done"])
+
+    # ------------------------------------------------------------------
+    # Step 4: Build and send the final report
+    # ------------------------------------------------------------------
+    if use_real_agents and competitor_result and market_result and user_voice_result:
+        # Use the MarketData Pydantic model from the report module
+        from app.models.report import MarketData as ReportMarketData
+
+        # Convert agent MarketData dataclass to Pydantic model if needed
+        if hasattr(market_result, "to_dict"):
+            market_dict = market_result.to_dict()
+            market_pydantic = ReportMarketData(**market_dict)
+        elif hasattr(market_result, "model_dump"):
+            market_pydantic = market_result
+        else:
+            market_pydantic = _build_fallback_report(research_input).market_analyst
+
+        # Use the IdeaScore fallback if scorer failed
+        if scorer_result is None:
+            scorer_result = _build_fallback_report(research_input).scorer
+
+        report = FullReport(
+            competitor_scout=competitor_result,
+            market_analyst=market_pydantic,
+            user_voice=user_voice_result,
+            scorer=scorer_result,
+        )
+    else:
+        report = _build_fallback_report(research_input)
+
+    await asyncio.sleep(0.3)
     yield {
         "event": "report",
         "data": report.model_dump_json(),
