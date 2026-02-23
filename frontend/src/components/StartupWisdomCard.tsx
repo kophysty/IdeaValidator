@@ -41,7 +41,7 @@ export function StartupWisdomCard({ wisdom, className }: StartupWisdomCardProps)
         {/* Content */}
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold text-primary-700 text-sm uppercase tracking-wide mb-2">
-            Startup Wisdom
+            Мудрость стартапера
           </h3>
           <p
             className="text-neutral-700 text-base leading-relaxed italic"

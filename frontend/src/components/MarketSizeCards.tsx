@@ -83,7 +83,7 @@ export function MarketSizeCards({ tam, sam, som, className }: MarketSizeCardsPro
         icon={<TrendingUp className="w-6 h-6 text-primary-600" />}
         label="TAM"
         value={tam}
-        description="Total Addressable Market"
+        description="Общий объём рынка"
         accentColor="bg-primary-50"
         testId="tam-card"
       />
@@ -91,7 +91,7 @@ export function MarketSizeCards({ tam, sam, som, className }: MarketSizeCardsPro
         icon={<Target className="w-6 h-6 text-accent-600" />}
         label="SAM"
         value={sam}
-        description="Serviceable Addressable Market"
+        description="Доступный объём рынка"
         accentColor="bg-accent-400/10"
         testId="sam-card"
       />
@@ -99,7 +99,7 @@ export function MarketSizeCards({ tam, sam, som, className }: MarketSizeCardsPro
         icon={<Crosshair className="w-6 h-6 text-success-600" />}
         label="SOM"
         value={som}
-        description="Serviceable Obtainable Market"
+        description="Достижимый объём рынка"
         accentColor="bg-success-50"
         testId="som-card"
       />

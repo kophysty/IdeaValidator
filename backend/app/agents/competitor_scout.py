@@ -157,8 +157,8 @@ def generate_search_queries(context: ContextData) -> CompetitorSearchQueries:
             if not any(fq.lower() == q.lower() for q in queries):
                 queries.append(fq)
 
-    # Cap at 3 queries maximum
-    queries = queries[:3]
+    # Cap at 2 queries maximum for performance (reduces DuckDuckGo rate limiting delays)
+    queries = queries[:2]
 
     logger.info(
         f"Generated {len(queries)} competitor search queries: {queries}"
@@ -280,6 +280,8 @@ IMPORTANT RULES:
 - If pricing is not mentioned in the results, set pricing to null.
 - Provide an "opportunity" field describing where the startup can win.
 - Provide a "positioning_summary" field with an overall competitive positioning assessment.
+- ALL text values (description, strengths, weaknesses, opportunity, positioning_summary) MUST be in RUSSIAN language.
+- Competitor names and URLs stay in their original form.
 
 You MUST respond with valid JSON matching this exact structure:
 {
@@ -287,25 +289,25 @@ You MUST respond with valid JSON matching this exact structure:
     {
       "name": "Competitor Name",
       "url": "https://competitor.com",
-      "description": "Brief 1-2 sentence description",
+      "description": "Краткое описание на русском в 1-2 предложениях",
       "pricing": "$X/month" or null,
-      "strengths": ["strength 1", "strength 2"],
-      "weaknesses": ["weakness 1", "weakness 2"]
+      "strengths": ["сильная сторона 1", "сильная сторона 2"],
+      "weaknesses": ["слабая сторона 1", "слабая сторона 2"]
     }
   ],
-  "opportunity": "Where the startup idea can differentiate and win",
-  "positioning_summary": "Overall competitive landscape assessment"
+  "opportunity": "Где стартап может выиграть у конкурентов",
+  "positioning_summary": "Общая оценка конкурентного ландшафта"
 }"""
 
-    user_message = f"""Analyze the following search results to identify niche competitors for this startup idea.
+    user_message = f"""Проанализируй следующие результаты поиска и выдели нишевых конкурентов для данной стартап-идеи.
 
-STARTUP CONTEXT:
+КОНТЕКСТ СТАРТАПА:
 {context_summary}
 
-SEARCH RESULTS ({len(search_results)} results):
+РЕЗУЛЬТАТЫ ПОИСКА ({len(search_results)} результатов):
 {results_text}
 
-Extract 5-8 niche competitors from these results. Focus on startups and smaller companies, not tech giants. For each competitor provide name, URL, description, pricing (if available), strengths, and weaknesses. Also provide an opportunity analysis and positioning summary."""
+Выдели 5-8 нишевых конкурентов из этих результатов. Фокусируйся на стартапах и небольших компаниях, не на технологических гигантах. Для каждого конкурента укажи name, URL, description, pricing (если доступно), strengths и weaknesses. Также предоставь opportunity и positioning_summary. ВСЕ текстовые значения пиши НА РУССКОМ ЯЗЫКЕ."""
 
     logger.info(
         f"Sending {len(search_results)} search results to Claude for synthesis"
@@ -315,7 +317,7 @@ Extract 5-8 niche competitors from these results. Focus on startups and smaller 
         response_text = await llm_service.call_with_json(
             system_prompt=system_prompt,
             user_message=user_message,
-            max_tokens=4096,
+            max_tokens=3000,
             temperature=0.3,
         )
 

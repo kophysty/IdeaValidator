@@ -62,7 +62,7 @@ export function IdeaInputScreen({ onSubmit }: IdeaInputScreenProps) {
   };
 
   return (
-    <Layout variant="gradient" centered footer="Powered by SuperMVP.space">
+    <Layout variant="gradient" centered footer="Создано SuperMVP.space">
       <Card padding="lg" data-testid="screen-input">
         {/* Title with icon */}
         <div className="flex items-center justify-center gap-3 mb-2">

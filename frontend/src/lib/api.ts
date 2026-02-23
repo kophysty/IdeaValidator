@@ -39,7 +39,7 @@ export type ResearchReport = FullReport;
 // Base URL for API requests.
 // In development with Vite proxy, we use relative paths ("/api/...").
 // Can be overridden for production or direct backend access.
-const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8090";
+const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8092";
 
 // ---------------------------------------------------------------------------
 // Error Handling
@@ -86,10 +86,10 @@ async function handleErrorResponse(response: Response): Promise<never> {
         message = JSON.stringify(detail);
       }
     } else {
-      message = `HTTP ${response.status}: ${response.statusText}`;
+      message = `Ошибка сервера (${response.status})`;
     }
   } catch {
-    message = `HTTP ${response.status}: ${response.statusText}`;
+    message = `Ошибка сервера (${response.status})`;
   }
 
   throw new ApiError(message, response.status, details);
@@ -128,7 +128,7 @@ export async function analyzeIdea(
   } catch (error) {
     // Network error (server unreachable, CORS, DNS failure, etc.)
     throw new Error(
-      `Network error: unable to reach the server. Please check that the backend is running at ${BASE_URL}.`,
+      `Не удалось подключиться к серверу. Проверьте, что бэкенд запущен (${BASE_URL}).`,
       { cause: error },
     );
   }
@@ -290,7 +290,7 @@ export function startResearch(
 
       callbacks.onError(
         new Error(
-          `Network error: unable to reach the server. Please check that the backend is running at ${BASE_URL}.`,
+          `Не удалось подключиться к серверу. Проверьте интернет-соединение и что бэкенд запущен (${BASE_URL}).`,
           { cause: error },
         ),
       );
@@ -309,7 +309,7 @@ export function startResearch(
     // Read the stream
     const reader = response.body?.getReader();
     if (!reader) {
-      callbacks.onError(new Error("Response body is not readable as a stream."));
+      callbacks.onError(new Error("Не удалось прочитать поток данных от сервера."));
       return;
     }
 
@@ -339,7 +339,7 @@ export function startResearch(
           } catch (parseError) {
             // JSON parse error for a single event — log but continue
             console.warn(
-              "Failed to parse SSE event data:",
+              "Не удалось разобрать SSE событие:",
               sseEvent.data,
               parseError,
             );
@@ -353,7 +353,7 @@ export function startResearch(
       callbacks.onError(
         error instanceof Error
           ? error
-          : new Error("Stream reading error", { cause: error }),
+          : new Error("Ошибка чтения потока данных", { cause: error }),
       );
     } finally {
       reader.releaseLock();

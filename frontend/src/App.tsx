@@ -14,6 +14,8 @@ import {
   ReportScreen,
 } from "./screens";
 import type { AgentState } from "./screens";
+import { ScreenTransition } from "./components/ScreenTransition";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 
 // ---------------------------------------------------------------------------
 // Demo report data for #demo-report testing route
@@ -62,8 +64,8 @@ const DEMO_REPORT: FullReport = {
         weaknesses: ["Нет автоматического анализа", "Bias к успешным историям"],
       },
     ],
-    opportunity: "AI-powered idea validation is still nascent with no dominant player.",
-    positioning_summary: "First-mover advantage in Russian-speaking market.",
+    opportunity: "AI-валидация стартап-идей — формирующийся рынок без доминирующего игрока. Уникальная возможность занять нишу первым.",
+    positioning_summary: "Преимущество первопроходца на русскоязычном рынке.",
   },
   market_analyst: {
     tam: "$4.7B",
@@ -298,6 +300,18 @@ function App() {
   }, []);
 
   // -------------------------------------------------------------------------
+  // Retry Research: reset agent states and re-mount the research screen
+  // -------------------------------------------------------------------------
+  const retryResearch = useCallback(() => {
+    setAgentStates({ ...DEFAULT_AGENT_STATES });
+    setResearchResults(null);
+    // Briefly switch to a different step to force re-mount of ResearchProgressScreen
+    setStep("input");
+    // Use microtask to ensure state update is applied before switching back
+    Promise.resolve().then(() => setStep("research"));
+  }, []);
+
+  // -------------------------------------------------------------------------
   // Handle answer selection on questions screen
   // -------------------------------------------------------------------------
   const handleAnswer = useCallback((field: string, value: string) => {
@@ -307,59 +321,71 @@ function App() {
   // -------------------------------------------------------------------------
   // Render the appropriate screen based on current step
   // -------------------------------------------------------------------------
-  switch (step) {
-    case "input":
-      return (
-        <IdeaInputScreen
-          onSubmit={(idea, response) => {
-            setIdeaText(idea);
-            goToQuestions(response);
-          }}
-        />
-      );
+  const renderScreen = () => {
+    switch (step) {
+      case "input":
+        return (
+          <IdeaInputScreen
+            onSubmit={(idea, response) => {
+              setIdeaText(idea);
+              goToQuestions(response);
+            }}
+          />
+        );
 
-    case "questions":
-      if (!contextData) {
-        // Safety fallback — should not happen in normal flow
-        return null;
-      }
-      return (
-        <SmartQuestionsScreen
-          summary={contextData.summary}
-          context={contextData.context}
-          questions={contextData.questions}
-          answers={answers}
-          onAnswer={handleAnswer}
-          onStartResearch={goToResearch}
-        />
-      );
+      case "questions":
+        if (!contextData) {
+          // Safety fallback — should not happen in normal flow
+          return null;
+        }
+        return (
+          <SmartQuestionsScreen
+            summary={contextData.summary}
+            context={contextData.context}
+            questions={contextData.questions}
+            answers={answers}
+            onAnswer={handleAnswer}
+            onStartResearch={goToResearch}
+          />
+        );
 
-    case "research":
-      return (
-        <ResearchProgressScreen
-          agents={agentStates}
-          onComplete={goToReport}
-          ideaText={ideaText}
-          context={contextData?.context}
-          onAgentUpdate={(agent, state) => {
-            setAgentStates((prev) => ({ ...prev, [agent]: state }));
-          }}
-        />
-      );
+      case "research":
+        return (
+          <ResearchProgressScreen
+            agents={agentStates}
+            onComplete={goToReport}
+            ideaText={ideaText}
+            context={contextData?.context}
+            onAgentUpdate={(agent, state) => {
+              setAgentStates((prev) => ({ ...prev, [agent]: state }));
+            }}
+            onRetry={retryResearch}
+            onStartOver={resetToStart}
+          />
+        );
 
-    case "report":
-      if (!researchResults) {
-        // Safety fallback — should not happen in normal flow
-        return null;
-      }
-      return (
-        <ReportScreen
-          ideaText={ideaText}
-          report={researchResults}
-          onNewAnalysis={resetToStart}
-        />
-      );
-  }
+      case "report":
+        if (!researchResults) {
+          // Safety fallback — should not happen in normal flow
+          return null;
+        }
+        return (
+          <ReportScreen
+            ideaText={ideaText}
+            report={researchResults}
+            onNewAnalysis={resetToStart}
+          />
+        );
+    }
+  };
+
+  return (
+    <ErrorBoundary onReset={resetToStart}>
+      <ScreenTransition transitionKey={step} duration={300}>
+        {renderScreen()}
+      </ScreenTransition>
+    </ErrorBoundary>
+  );
 }
 
 export default App;

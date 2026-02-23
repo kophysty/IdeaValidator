@@ -106,86 +106,86 @@ def build_fallback_report(research_input: ResearchInput) -> FullReport:
     Produces the same FullReport structure with realistic-looking but
     synthetic data so the frontend can render a meaningful UI.
     """
-    industry = research_input.context.industry or "Technology"
+    industry = research_input.context.industry or "Технологии"
     problem = research_input.context.problem or research_input.description[:100]
 
     return FullReport(
         competitor_scout=CompetitorAnalysis(
             competitors=[
                 Competitor(
-                    name="Competitor A",
+                    name="Конкурент A",
                     url="https://example.com/a",
                     description=(
-                        f"Existing solution in {industry} space with a broad "
-                        "feature set targeting enterprise clients."
+                        f"Существующее решение в сфере {industry} с широким "
+                        "набором функций для корпоративных клиентов."
                     ),
-                    pricing="$29/month",
-                    strengths=["Established brand", "Large user base"],
-                    weaknesses=["Slow innovation", "High pricing"],
+                    pricing="$29/мес",
+                    strengths=["Известный бренд", "Большая база пользователей"],
+                    weaknesses=["Медленное развитие", "Высокая цена"],
                 ),
                 Competitor(
-                    name="Competitor B",
+                    name="Конкурент B",
                     url="https://example.com/b",
                     description=(
-                        f"Emerging competitor addressing {problem[:50]} "
-                        "with a modern tech stack."
+                        f"Новый конкурент, решающий проблему {problem[:50]} "
+                        "с использованием современного стека технологий."
                     ),
-                    pricing="$15/month",
-                    strengths=["Modern UX", "API-first"],
-                    weaknesses=["Small team", "Limited features"],
+                    pricing="$15/мес",
+                    strengths=["Современный UX", "API-first подход"],
+                    weaknesses=["Маленькая команда", "Ограниченный функционал"],
                 ),
                 Competitor(
-                    name="Competitor C",
+                    name="Конкурент C",
                     url="https://competitorc.io",
                     description=(
-                        f"Open-source alternative focused on developer "
-                        f"experience in the {industry} vertical."
+                        f"Open-source альтернатива с фокусом на удобство "
+                        f"для разработчиков в сегменте {industry}."
                     ),
                     pricing=None,
-                    strengths=["Free tier", "Strong community", "Extensible plugins"],
-                    weaknesses=["Poor documentation", "No enterprise support"],
+                    strengths=["Бесплатный тариф", "Активное сообщество", "Расширяемые плагины"],
+                    weaknesses=["Слабая документация", "Нет корпоративной поддержки"],
                 ),
                 Competitor(
-                    name="Competitor D",
+                    name="Конкурент D",
                     url="https://competitor-d.com",
                     description=(
-                        f"AI-powered platform automating workflows "
-                        f"for {industry} teams."
+                        f"AI-платформа для автоматизации рабочих процессов "
+                        f"команд в сфере {industry}."
                     ),
-                    pricing="$49/month",
-                    strengths=["AI automation", "Time savings", "Integration ecosystem"],
-                    weaknesses=["Expensive for small teams", "Steep learning curve"],
+                    pricing="$49/мес",
+                    strengths=["AI-автоматизация", "Экономия времени", "Экосистема интеграций"],
+                    weaknesses=["Дорого для малого бизнеса", "Сложное обучение"],
                 ),
                 Competitor(
-                    name="Competitor E",
+                    name="Конкурент E",
                     url="https://competitor-e.co",
                     description=(
-                        f"Niche player specializing in {problem[:40]} "
-                        "for small businesses and freelancers."
+                        f"Нишевой игрок, специализирующийся на {problem[:40]} "
+                        "для малого бизнеса и фрилансеров."
                     ),
-                    pricing="$9/month",
-                    strengths=["Affordable pricing", "Simple onboarding"],
-                    weaknesses=["Limited scalability", "Basic analytics"],
+                    pricing="$9/мес",
+                    strengths=["Доступная цена", "Простой онбординг"],
+                    weaknesses=["Ограниченная масштабируемость", "Базовая аналитика"],
                 ),
                 Competitor(
-                    name="Competitor F",
+                    name="Конкурент F",
                     url="https://competitor-f.app",
                     description=(
-                        f"Mobile-first solution bringing {industry} tools "
-                        "to smartphone users worldwide."
+                        f"Мобильное решение для пользователей {industry} "
+                        "по всему миру."
                     ),
-                    pricing="$19/month",
-                    strengths=["Mobile experience", "Global reach", "Offline mode"],
-                    weaknesses=["No desktop app", "Limited integrations"],
+                    pricing="$19/мес",
+                    strengths=["Мобильный опыт", "Глобальный охват", "Оффлайн-режим"],
+                    weaknesses=["Нет десктоп-версии", "Мало интеграций"],
                 ),
             ],
             opportunity=(
-                f"Gap in {industry} market for specialized solution combining "
-                "AI-driven insights with affordable pricing"
+                f"Незанятая ниша на рынке {industry} для специализированного решения, "
+                "сочетающего AI-аналитику с доступной ценой"
             ),
             positioning_summary=(
-                f"Strong opportunity in the {industry} segment with "
-                "6 identified competitors"
+                f"Сильная возможность в сегменте {industry} — "
+                "выявлено 6 конкурентов"
             ),
         ),
         market_analyst=ReportMarketData(
@@ -200,29 +200,29 @@ def build_fallback_report(research_input: ResearchInput) -> FullReport:
             items=[
                 UserVoiceItem(
                     source="Reddit r/startups",
-                    title=f"Discussion about {industry} solutions",
+                    title=f"Обсуждение решений в сфере {industry}",
                     url="https://reddit.com/r/startups/example",
                     summary=(
-                        f"Users discussing pain points related to {problem[:50]}"
+                        f"Пользователи обсуждают проблемы, связанные с {problem[:50]}"
                     ),
                     sentiment="positive",
                 ),
                 UserVoiceItem(
                     source="HackerNews",
-                    title=f"Show HN: New approach to {industry}",
+                    title=f"Show HN: Новый подход к {industry}",
                     url="https://news.ycombinator.com/item?id=12345",
-                    summary="Community showing interest in innovative approaches",
+                    summary="Сообщество проявляет интерес к инновационным подходам",
                     sentiment="neutral",
                 ),
             ],
             pain_points=[
-                "Current solutions are too expensive",
-                "Poor user experience",
-                "Lack of automation",
+                "Существующие решения слишком дорогие",
+                "Плохой пользовательский опыт",
+                "Отсутствие автоматизации",
             ],
             opportunities=[
-                "Growing demand for AI-powered solutions",
-                "Underserved market segment",
+                "Растущий спрос на AI-решения",
+                "Недообслуженный сегмент рынка",
             ],
         ),
         scorer=IdeaScore(
@@ -249,13 +249,13 @@ def build_fallback_report(research_input: ResearchInput) -> FullReport:
                 ),
             ],
             recommendations=[
-                "Focus on a specific niche first",
-                "Build an MVP and validate with users",
-                "Consider freemium pricing model",
+                "Сфокусируйтесь на конкретной нише",
+                "Создайте MVP и протестируйте с пользователями",
+                "Рассмотрите freemium-модель ценообразования",
             ],
             risks=[
-                "Large incumbents may copy the feature",
-                "Market timing uncertainty",
+                "Крупные игроки могут скопировать функционал",
+                "Неопределённость с таймингом выхода на рынок",
             ],
             startup_wisdom="Стартап — это марафон, который начинается со спринта.",
         ),
@@ -302,7 +302,6 @@ async def research_event_generator(
         yield _progress_event(
             agent, "running", AGENT_MESSAGES[agent]["running"]
         )
-        await asyncio.sleep(0.1)
 
     # ------------------------------------------------------------------
     # Step 2: Execute the 3 parallel agents
@@ -361,9 +360,9 @@ async def research_event_generator(
         market_result = result_map.get("market_analyst")
         user_voice_result = result_map.get("user_voice")
     else:
-        # Simulation: stagger "done" events with delays for UI testing
+        # Simulation: stagger "done" events with brief delays for UI feedback
         for agent in parallel_agents:
-            await asyncio.sleep(1.5)
+            await asyncio.sleep(0.8)
             yield _progress_event(
                 agent, "done", AGENT_MESSAGES[agent]["done"]
             )
@@ -401,7 +400,7 @@ async def research_event_generator(
             )
     else:
         # Simulation delay for scorer (or all agents failed)
-        await asyncio.sleep(1.0)
+        await asyncio.sleep(0.5)
         yield _progress_event(
             "scorer", "done", AGENT_MESSAGES["scorer"]["done"]
         )
@@ -439,7 +438,6 @@ async def research_event_generator(
     else:
         report = build_fallback_report(research_input)
 
-    await asyncio.sleep(0.3)
     yield {
         "event": "report",
         "data": report.model_dump_json(),
