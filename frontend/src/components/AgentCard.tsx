@@ -78,6 +78,8 @@ export interface AgentCardProps {
   status: AgentStatus;
   /** Human-readable status message (e.g. "Ищем конкурентов..."). */
   message: string;
+  /** Optional stagger index for entrance animation (1-4) */
+  staggerIndex?: number;
 }
 
 /**
@@ -98,12 +100,18 @@ export function AgentCard({
   accent,
   status,
   message,
+  staggerIndex,
 }: AgentCardProps) {
   const colors = accentClasses[accent];
 
   const isRunning = status === "running";
   const isDone = status === "done";
   const isError = status === "error";
+
+  // Stagger class for entrance animation
+  const staggerClass = staggerIndex
+    ? `animate-agent-card-enter stagger-delay-${staggerIndex}`
+    : "";
 
   return (
     <div
@@ -119,10 +127,12 @@ export function AgentCard({
         !isRunning && !isDone && !isError && "opacity-80",
         // Running state: accent-coloured ring + border + shadow glow
         isRunning && [colors.border, "ring-2", colors.ring, "opacity-100 shadow-md"],
-        // Done state: green border + full opacity
-        isDone && "border-success-300 opacity-100",
+        // Done state: green border + full opacity + pulse animation
+        isDone && "border-success-300 opacity-100 animate-agent-done-pulse",
         // Error state: red border + full opacity
         isError && "border-danger-300 opacity-100",
+        // Entrance stagger animation
+        staggerClass,
       )}
     >
       {/* Agent icon circle — always uses the agent's accent colour */}

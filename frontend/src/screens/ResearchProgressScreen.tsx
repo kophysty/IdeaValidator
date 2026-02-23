@@ -4,13 +4,18 @@ import {
   BarChart3,
   MessageSquare,
   Calculator,
+  RefreshCw,
+  Home,
+  AlertTriangle,
+  WifiOff,
 } from "lucide-react";
 import type { AgentName, AgentStatus, FullReport, ContextData } from "../types";
-import { startResearch } from "../lib/api";
+import { startResearch, ApiError } from "../lib/api";
 import type { ProgressEvent } from "../lib/api";
 import { Layout } from "../components/Layout";
 import { Card } from "../components/Card";
 import { Heading, Text } from "../components/Typography";
+import { Button } from "../components/Button";
 import { AgentCard } from "../components/AgentCard";
 import type { AgentAccent } from "../components/AgentCard";
 
@@ -36,6 +41,10 @@ interface ResearchProgressScreenProps {
   context?: ContextData;
   /** Callback to update agent states in parent */
   onAgentUpdate?: (agent: AgentName, state: AgentState) => void;
+  /** Callback to retry the research (re-trigger SSE) */
+  onRetry?: () => void;
+  /** Callback to go back to the start */
+  onStartOver?: () => void;
 }
 
 const agentConfig: Array<{
@@ -62,12 +71,15 @@ export function ResearchProgressScreen({
   ideaText,
   context,
   onAgentUpdate,
+  onRetry,
+  onStartOver,
 }: ResearchProgressScreenProps) {
   // Local agent states for SSE-driven updates
   const [localAgents, setLocalAgents] = useState<Record<AgentName, AgentState>>(
     { ...DEFAULT_AGENT_STATES }
   );
   const [error, setError] = useState<string | null>(null);
+  const [errorType, setErrorType] = useState<"network" | "server" | "stream">("stream");
   const handleRef = useRef<{ abort: () => void } | null>(null);
   const startedRef = useRef(false);
   const transitionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -117,6 +129,14 @@ export function ResearchProgressScreen({
       },
       onError: (err: Error) => {
         console.error("Research SSE error:", err);
+        // Categorize error for appropriate icon/message
+        if (err.message.includes("подключиться") || err.message.includes("соединение") || err.message.includes("Network")) {
+          setErrorType("network");
+        } else if (err instanceof ApiError || err.message.includes("сервер") || err.message.includes("HTTP")) {
+          setErrorType("server");
+        } else {
+          setErrorType("stream");
+        }
         setError(err.message);
       },
     });
@@ -145,7 +165,7 @@ export function ResearchProgressScreen({
           </Text>
         </div>
 
-        {agentConfig.map(({ key, label, icon, accent }) => {
+        {agentConfig.map(({ key, label, icon, accent }, index) => {
           const agent = agents[key];
           return (
             <AgentCard
@@ -155,15 +175,56 @@ export function ResearchProgressScreen({
               accent={accent}
               status={agent.status}
               message={agent.message}
+              staggerIndex={index + 1}
             />
           );
         })}
 
         {error && (
-          <Card variant="danger" padding="md">
-            <Text variant="small" className="text-danger-700">
-              Ошибка: {error}
-            </Text>
+          <Card variant="danger" padding="md" data-testid="research-error">
+            <div className="flex items-start gap-3" role="alert">
+              <div className="flex-shrink-0 mt-0.5">
+                {errorType === "network" ? (
+                  <WifiOff className="w-5 h-5 text-danger-500" />
+                ) : (
+                  <AlertTriangle className="w-5 h-5 text-danger-500" />
+                )}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-medium text-danger-700 text-sm" data-testid="research-error-text">
+                  {error}
+                </p>
+                <p className="text-danger-500 text-xs mt-1">
+                  {errorType === "network"
+                    ? "Проверьте интернет-соединение и попробуйте снова."
+                    : "Произошла ошибка при проведении исследования."}
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-3 mt-4">
+              {onRetry && (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  icon={<RefreshCw className="w-4 h-4" />}
+                  onClick={onRetry}
+                  data-testid="research-retry-button"
+                >
+                  Попробовать снова
+                </Button>
+              )}
+              {onStartOver && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={<Home className="w-4 h-4" />}
+                  onClick={onStartOver}
+                  data-testid="research-start-over-button"
+                >
+                  Начать заново
+                </Button>
+              )}
+            </div>
           </Card>
         )}
       </div>

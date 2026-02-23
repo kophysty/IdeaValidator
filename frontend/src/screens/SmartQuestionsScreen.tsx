@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Brain, Play, Building2, Users, Globe } from "lucide-react";
 import type { ContextData, UserAnswers } from "../types";
 import { Layout } from "../components/Layout";
@@ -32,6 +33,16 @@ export function SmartQuestionsScreen({
   onAnswer,
   onStartResearch,
 }: SmartQuestionsScreenProps) {
+  const [startingResearch, setStartingResearch] = useState(false);
+
+  const handleStartResearch = () => {
+    setStartingResearch(true);
+    // Brief loading indicator before transitioning to research screen
+    setTimeout(() => {
+      onStartResearch();
+    }, 400);
+  };
+
   return (
     <Layout variant="neutral" centered>
       <div data-testid="screen-questions" className="space-y-6">
@@ -104,14 +115,20 @@ export function SmartQuestionsScreen({
           variant="primary"
           size="md"
           fullWidth
-          icon={<Play className="w-5 h-5" />}
-          onClick={onStartResearch}
+          loading={startingResearch}
+          icon={!startingResearch ? <Play className="w-5 h-5" /> : undefined}
+          onClick={handleStartResearch}
           disabled={
-            questions.length > 0 &&
-            questions.some((q) => !answers[q.field])
+            startingResearch ||
+            (questions.length > 0 &&
+            questions.some((q) => !answers[q.field]))
           }
         >
-          {questions.length === 0 ? "Всё верно, начать анализ" : "Начать анализ"}
+          {startingResearch
+            ? "Запускаем исследование..."
+            : questions.length === 0
+              ? "Всё верно, начать анализ"
+              : "Начать анализ"}
         </Button>
       </div>
     </Layout>
