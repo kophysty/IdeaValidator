@@ -1,3 +1,31 @@
+=== Session (Feature #41) - 2026-02-23 ===
+
+COMPLETED:
+- Feature #41: Screen 2 - Clarifying Questions (PASSING)
+  - Verified existing SmartQuestionsScreen.tsx implementation
+  - All 7 feature steps verified via browser automation:
+    1. Renders 0-3 clarifying questions from API response
+    2. Each question shows question text in card
+    3. Each question has clickable option buttons
+    4. User can select one option per question (single selection)
+    5. Selected option highlighted with bg-primary-600 text-white
+    6. If 0 questions (all fields recognized), section not shown
+    7. User answers stored in state via handleAnswer -> setAnswers
+  - Tested with 3 questions (generic idea) and 0 questions (SaaS B2B global)
+  - Changing selection works (SaaS -> E-commerce replaces highlight)
+  - "Начать анализ" button disabled until all questions answered
+  - Button text changes to "Всё верно, начать анализ" when 0 questions
+  - Zero console errors, no mock data patterns in src/
+  - Context badges (SaaS, B2B, Глобально) display when fields recognized
+
+PROGRESS: 46/68 features passing (~67.6%)
+
+NOTES:
+- SmartQuestionsScreen was already implemented by earlier agents (session 6+)
+- Another agent added #demo-report route to App.tsx during testing (HMR caused state resets)
+- Backend runs on port 8100, Vite proxy correctly configured
+- Backend fallback mode (no LLM) uses keyword matching for context extraction
+
 === Session (Feature #61) - 2026-02-23 ===
 
 COMPLETED:
