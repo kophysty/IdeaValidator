@@ -70,6 +70,7 @@ export function ResearchProgressScreen({
   const [error, setError] = useState<string | null>(null);
   const handleRef = useRef<{ abort: () => void } | null>(null);
   const startedRef = useRef(false);
+  const transitionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Stable refs for callbacks to avoid re-triggering useEffect
   const onCompleteRef = useRef(onComplete);
@@ -103,7 +104,16 @@ export function ResearchProgressScreen({
         onAgentUpdateRef.current?.(progress.agent, newState);
       },
       onReport: (report: FullReport) => {
-        onCompleteRef.current(report);
+        // Step 5: Close SSE connection immediately after report received
+        handleRef.current?.abort();
+        handleRef.current = null;
+
+        // Step 3: Brief delay (0.8s) so the user sees all agents as "done"
+        // before auto-transitioning to the report dashboard.
+        transitionTimerRef.current = setTimeout(() => {
+          transitionTimerRef.current = null;
+          onCompleteRef.current(report);
+        }, 800);
       },
       onError: (err: Error) => {
         console.error("Research SSE error:", err);
@@ -116,6 +126,11 @@ export function ResearchProgressScreen({
     return () => {
       handle.abort();
       startedRef.current = false; // Allow restart if remounted
+      // Clear any pending transition timer on unmount
+      if (transitionTimerRef.current) {
+        clearTimeout(transitionTimerRef.current);
+        transitionTimerRef.current = null;
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ideaText, context]);
