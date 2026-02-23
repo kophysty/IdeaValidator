@@ -8,8 +8,9 @@ import asyncio
 import json
 from typing import AsyncGenerator
 
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
 
 from app.config import settings
@@ -19,9 +20,14 @@ from app.models import (
     ContextData,
     FullReport,
     IdeaInput,
+    IdeaScore,
     ResearchInput,
 )
-from app.agents.competitor_scout import generate_search_queries
+from app.agents.competitor_scout import (
+    collect_search_results,
+    generate_search_queries,
+    research as competitor_research,
+)
 from app.agents.market_analyst import market_analyst
 from app.agents.user_voice import (
     collect_hn_discussions,
@@ -224,6 +230,43 @@ async def competitor_search_queries(context: ContextData) -> dict:
     return result.to_dict()
 
 
+@app.post("/api/competitors/research")
+async def competitor_research_endpoint(context: ContextData) -> dict:
+    """
+    Run the full Competitor Scout research pipeline.
+
+    Generates search queries, runs DuckDuckGo searches (20-30 results),
+    sends to Claude for synthesis, and returns CompetitorAnalysis with
+    5-8 niche competitors including name, url, description, pricing,
+    strengths, and weaknesses.
+
+    Requires ANTHROPIC_API_KEY to be configured for Claude synthesis.
+    """
+    try:
+        analysis = await competitor_research(context)
+        return analysis.model_dump()
+    except LLMServiceError as e:
+        raise HTTPException(
+            status_code=503,
+            detail=f"LLM service error: {str(e)}",
+        )
+
+
+@app.post("/api/competitors/collect")
+async def competitor_collect_results(context: ContextData) -> dict:
+    """
+    Collect DuckDuckGo search results for the Competitor Scout agent.
+
+    Generates queries, runs searches, and returns raw search results
+    (without Claude synthesis). Useful for debugging and testing.
+    """
+    results = await collect_search_results(context)
+    return {
+        "count": len(results),
+        "results": [r.to_dict() for r in results],
+    }
+
+
 # ---------------------------------------------------------------------------
 # Market Analyst Endpoints
 # ---------------------------------------------------------------------------
@@ -238,6 +281,50 @@ async def market_search_queries(context: ContextData) -> dict:
     """
     result = market_analyst.generate_search_queries(context)
     return result.to_dict()
+
+
+@app.post("/api/market/search")
+async def market_search(context: ContextData) -> dict:
+    """
+    Run DuckDuckGo web + news searches for Market Analyst.
+
+    Generates search queries from context, executes them via DuckDuckGo,
+    and returns raw search results (without Claude synthesis).
+    Useful for debugging and testing the data collection pipeline.
+    """
+    raw = await market_analyst.search(context)
+    return {
+        "queries": raw["queries"],
+        "web_results_count": len(raw["web_results"]),
+        "news_results_count": len(raw["news_results"]),
+        "web_results": raw["web_results"],
+        "news_results": raw["news_results"],
+    }
+
+
+@app.post("/api/market/research")
+async def market_research(context: ContextData) -> dict:
+    """
+    Run the full Market Analyst research pipeline.
+
+    Generates search queries, runs DuckDuckGo web + news searches,
+    sends collected results to Claude for synthesis, and returns
+    MarketData with TAM/SAM/SOM estimates, market stage, CAGR,
+    and source URLs.
+
+    If exact market data is not found in search results, Claude provides
+    reasoned estimates with appropriate disclaimers.
+
+    Requires ANTHROPIC_API_KEY to be configured for Claude synthesis.
+    """
+    try:
+        market_data = await market_analyst.analyze(context)
+        return market_data.to_dict()
+    except LLMServiceError as e:
+        raise HTTPException(
+            status_code=503,
+            detail=f"LLM service error: {str(e)}",
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -297,6 +384,57 @@ async def user_voice_reddit(context: ContextData) -> dict:
     """
     result = await collect_reddit_discussions(context)
     return result.to_dict()
+
+
+# ---------------------------------------------------------------------------
+# Scorer Endpoint
+# ---------------------------------------------------------------------------
+
+
+class ScoreRequest(BaseModel):
+    """Request body for the scoring endpoint."""
+
+    idea_description: str = Field(
+        ..., min_length=10, description="The original startup idea description"
+    )
+    competitor_data: dict = Field(
+        default_factory=dict,
+        description="Competitor analysis results (CompetitorAnalysis.model_dump())",
+    )
+    market_data: dict = Field(
+        default_factory=dict,
+        description="Market analysis results (MarketData.model_dump())",
+    )
+    user_voice_data: dict = Field(
+        default_factory=dict,
+        description="User voice results (UserVoiceData.model_dump())",
+    )
+
+
+@app.post("/api/score", response_model=IdeaScore)
+async def score_idea_endpoint(request: ScoreRequest) -> IdeaScore:
+    """
+    Score a startup idea given research results from all 3 agents.
+
+    Accepts competitor, market, and user voice data as dicts,
+    calls Claude to generate a total score (0-100), 5 subcategory scores,
+    3 recommendations, 2-3 risks, and a startup joke in Russian.
+
+    Returns IdeaScore JSON.
+    """
+    try:
+        idea_score = await llm_service.score_idea(
+            idea_description=request.idea_description,
+            competitor_data=request.competitor_data,
+            market_data=request.market_data,
+            user_voice_data=request.user_voice_data,
+        )
+        return idea_score
+    except LLMServiceError as e:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Scoring failed: {str(e)}",
+        )
 
 
 # ---------------------------------------------------------------------------
