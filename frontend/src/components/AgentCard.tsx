@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  Clock,
+  Circle,
   Loader2,
   CheckCircle2,
   XCircle,
@@ -53,7 +53,7 @@ const accentClasses: Record<
 function StatusIcon({ status }: { status: AgentStatus }) {
   switch (status) {
     case "pending":
-      return <Clock className="w-5 h-5 text-neutral-400" />;
+      return <Circle className="w-5 h-5 text-neutral-300" />;
     case "running":
       return <Loader2 className="w-5 h-5 text-primary-500 animate-spin" />;
     case "done":
@@ -110,15 +110,19 @@ export function AgentCard({
       data-testid={`agent-card-${accent}`}
       className={cn(
         // Base card styles
-        "bg-white rounded-2xl shadow-sm border p-6 transition-all flex items-center gap-4",
+        "bg-white rounded-2xl shadow-sm border p-6 flex items-center gap-4",
+        // Smooth transitions between all states
+        "transition-all duration-300 ease-in-out",
         // Default border
         "border-neutral-200",
-        // Running state: accent-coloured ring + border
-        isRunning && [colors.border, "ring-2", colors.ring],
-        // Done state: green border
-        isDone && "border-success-300",
-        // Error state: red border
-        isError && "border-danger-300",
+        // Pending state: subtle opacity
+        !isRunning && !isDone && !isError && "opacity-80",
+        // Running state: accent-coloured ring + border + shadow glow
+        isRunning && [colors.border, "ring-2", colors.ring, "opacity-100 shadow-md"],
+        // Done state: green border + full opacity
+        isDone && "border-success-300 opacity-100",
+        // Error state: red border + full opacity
+        isError && "border-danger-300 opacity-100",
       )}
     >
       {/* Agent icon circle — always uses the agent's accent colour */}
@@ -135,7 +139,16 @@ export function AgentCard({
       {/* Agent name and status message */}
       <div className="flex-1 min-w-0">
         <h3 className="font-bold text-neutral-900">{label}</h3>
-        <p className="text-sm text-neutral-500 truncate">{message}</p>
+        <p
+          className={cn(
+            "text-sm truncate transition-colors duration-300",
+            isDone && "text-success-600 font-medium",
+            isError && "text-danger-600 font-medium",
+            !isDone && !isError && "text-neutral-500",
+          )}
+        >
+          {message}
+        </p>
       </div>
 
       {/* Status indicator */}
