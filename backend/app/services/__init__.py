@@ -1,4 +1,9 @@
-"""Services for IdeaValidator (LLM, search, Reddit RSS, HackerNews)."""
+"""Services for IdeaValidator (LLM, search, Reddit RSS, HackerNews, Orchestrator).
+
+Note: The orchestrator module (app.services.orchestrator) is NOT re-exported here
+to avoid circular imports. It imports from app.agents which in turn imports from
+app.services. Import it directly: ``from app.services.orchestrator import ...``
+"""
 
 from app.services.hn_service import (
     HNService,
