@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Lightbulb, ArrowRight } from "lucide-react";
+import { Lightbulb, ArrowRight, Loader2 } from "lucide-react";
 import type { AnalyzeIdeaResponse } from "../types";
 import { analyzeIdea, ApiError } from "../lib/api";
 import { Layout } from "../components/Layout";
 import { Card } from "../components/Card";
 import { Heading, Text } from "../components/Typography";
-import { Button } from "../components/Button";
+import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
 interface IdeaInputScreenProps {
@@ -102,16 +102,24 @@ export function IdeaInputScreen({ onSubmit }: IdeaInputScreenProps) {
             </div>
           )}
           <Button
-            variant="primary"
-            size="md"
-            fullWidth
-            loading={loading}
-            icon={!loading ? <ArrowRight className="w-5 h-5" /> : undefined}
+            variant="default"
+            size="lg"
+            className="w-full bg-primary-600 hover:bg-primary-700 text-white font-medium text-base rounded-xl py-3 cursor-pointer"
             onClick={handleSubmit}
             disabled={!canSubmit}
             data-testid="analyze-button"
           >
-            {loading ? "Анализируем..." : "Анализировать идею"}
+            {loading ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" />
+                Анализируем...
+              </>
+            ) : (
+              <>
+                Анализировать идею
+                <ArrowRight className="w-5 h-5" />
+              </>
+            )}
           </Button>
         </div>
       </Card>

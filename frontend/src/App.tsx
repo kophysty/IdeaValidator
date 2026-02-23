@@ -52,12 +52,11 @@ const DEFAULT_AGENT_STATES: Record<AgentName, AgentState> = {
 // ---------------------------------------------------------------------------
 
 function App() {
-  // Current wizard step — use "report" for dev preview, "input" for production
-  const devMode = window.location.search.includes("dev=report");
-  const [step, setStep] = useState<WizardStep>(devMode ? "report" : "input");
+  // Current wizard step
+  const [step, setStep] = useState<WizardStep>("input");
 
   // Step 1: User's idea text
-  const [ideaText, setIdeaText] = useState<string>(devMode ? "SaaS platform for automated testing" : "");
+  const [ideaText, setIdeaText] = useState<string>("");
 
   // Step 2: Context extracted by LLM + clarifying questions
   const [contextData, setContextData] = useState<{
@@ -75,36 +74,8 @@ function App() {
   );
 
   // Step 4: Final research report
-  const devReport: FullReport = {
-    competitor_scout: { competitors: [], opportunity: "", positioning_summary: "" },
-    market_analyst: { tam: "$1B", sam: "$100M", som: "$10M", stage: "growing", cagr: "15%", sources: [] },
-    user_voice: {
-      items: [],
-      pain_points: [
-        "Сложность интеграции с существующими CI/CD пайплайнами",
-        "Высокая стоимость для малых команд",
-        "Недостаточная документация и обучающие материалы",
-        "Проблемы с масштабированием при больших объёмах тестов",
-        "Отсутствие поддержки мобильных платформ",
-      ],
-      opportunities: ["Растущий рынок автоматизации тестирования"],
-    },
-    scorer: {
-      total: 72,
-      categories: [
-        { name: "Рыночный потенциал", score: 80, comment: "Высокий" },
-        { name: "Уровень конкуренции", score: 65, comment: "Средний" },
-        { name: "Уникальность", score: 75, comment: "Хороший" },
-        { name: "Реализуемость", score: 70, comment: "Хороший" },
-        { name: "Монетизация", score: 68, comment: "Средний" },
-      ],
-      recommendations: ["Рек 1", "Рек 2", "Рек 3"],
-      risks: ["Риск 1", "Риск 2"],
-      startup_wisdom: "Тест",
-    },
-  };
   const [researchResults, setResearchResults] = useState<FullReport | null>(
-    devMode ? devReport : null
+    null
   );
 
   // -------------------------------------------------------------------------
