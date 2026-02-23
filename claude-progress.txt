@@ -288,3 +288,39 @@ PROGRESS: 8/68 features passing (11.8%)
 NEXT:
 - Backend needs: Context extraction, research agents, scorer, SSE streaming
 - Frontend needs: SSE client, report dashboard, shadcn/ui, Recharts, Lucide
+
+=== Session 10 - 2026-02-23 ===
+
+COMPLETED:
+- Feature #13: DuckDuckGo Search Service (PASSING)
+  - Created backend/app/services/search_service.py
+  - SearchService class with async web_search() and news_search() methods
+  - web_search(query, max_results=10): Returns list[SearchResult] with title, url, snippet
+  - news_search(query, max_results=5): Returns list[NewsResult] with title, url, snippet, date, source, image
+  - Rate limiting: 2.5s delay between requests using asyncio.Lock + time.monotonic()
+  - Configurable delay via settings.SEARCH_DELAY environment variable
+  - Graceful error handling: DuckDuckGoSearchException and generic Exception caught, returns []
+  - Synchronous DDGS library wrapped with asyncio.to_thread() for async operation
+  - RuntimeWarning from deprecated package name suppressed in sync wrappers
+  - SearchResult and NewsResult dataclasses with to_dict() for JSON serialization
+  - Module-level singleton: search_service = SearchService()
+  - Added /api/search/web and /api/search/news GET endpoints to main.py
+  - Verified via curl: web search returns real results (python.org, etc.)
+  - Verified via curl: news search returns real results (TechCrunch, WSJ, etc.)
+  - Verified via Swagger UI: both endpoints visible and executable
+  - Zero console errors, no mock data patterns
+
+NOTES:
+- DuckDuckGo Bing backend has aggressive rate limiting (returns 0 after burst requests)
+- This is expected behavior - our service handles it gracefully by returning empty []
+- Port 8082 used for testing (8080 occupied by Cap'n'Gap, 8081 by another session)
+- Other agents concurrently added llm_service.py, updated services/__init__.py
+- duckduckgo-search v8.1.1 installed (synchronous only, no AsyncDDGS class)
+
+PROGRESS: 11/68 features passing (16.2%)
+
+NEXT:
+- Backend needs: Research agents using search_service + llm_service
+- Backend needs: Reddit RSS service, HackerNews API service
+- Backend needs: SSE streaming orchestrator for research progress
+- Frontend needs: Report dashboard sections, charts, SSE integration
