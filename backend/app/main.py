@@ -114,34 +114,78 @@ async def analyze_idea(request: IdeaInput) -> AnalyzeIdeaResponse:
                 detail=f"LLM service error: {str(e)}",
             )
     else:
-        # Fallback when LLM is not configured — return basic response
-        # with all null fields and standard clarifying questions
+        # Fallback when LLM is not configured — extract basic context
+        # using keyword matching and return clarifying questions for
+        # fields that could not be determined.
+        desc_lower = request.description.lower()
+
+        # Simple keyword-based industry extraction
+        industry = None
+        industry_keywords = {
+            "saas": "SaaS", "sass": "SaaS",
+            "e-commerce": "E-commerce", "ecommerce": "E-commerce",
+            "магазин": "E-commerce", "торгов": "E-commerce",
+            "fintech": "FinTech", "финтех": "FinTech",
+            "банк": "FinTech", "плат": "FinTech",
+            "edtech": "EdTech", "образован": "EdTech",
+            "обучен": "EdTech", "курс": "EdTech",
+            "здоров": "HealthTech", "медиц": "HealthTech",
+            "health": "HealthTech",
+            "маркетинг": "MarTech", "реклам": "MarTech",
+            "логист": "Logistics", "доставк": "Logistics",
+        }
+        for keyword, value in industry_keywords.items():
+            if keyword in desc_lower:
+                industry = value
+                break
+
+        # Simple keyword-based customer_type extraction
+        customer_type = None
+        if "b2b" in desc_lower or "бизнес" in desc_lower or "компани" in desc_lower:
+            customer_type = "b2b"
+        elif "b2c" in desc_lower or "потребител" in desc_lower or "пользовател" in desc_lower:
+            customer_type = "b2c"
+
+        # Simple keyword-based geography extraction
+        geography = None
+        if "росси" in desc_lower or "снг" in desc_lower or "рф" in desc_lower:
+            geography = "Россия / СНГ"
+        elif "global" in desc_lower or "глобал" in desc_lower or "мир" in desc_lower:
+            geography = "Глобально"
+
+        context = ContextData(
+            problem=None,
+            solution=None,
+            customer_type=customer_type,
+            industry=industry,
+            geography=geography,
+        )
+
+        # Only generate questions for fields that are still null
+        questions = []
+        if not industry:
+            questions.append(ClarifyingQuestion(
+                field="industry",
+                question="К какой отрасли относится ваш продукт?",
+                options=["SaaS", "E-commerce", "FinTech", "EdTech", "Другое"],
+            ))
+        if not customer_type:
+            questions.append(ClarifyingQuestion(
+                field="customer_type",
+                question="Кто ваш основной клиент?",
+                options=["B2B (бизнесы)", "B2C (потребители)", "Оба"],
+            ))
+        if not geography:
+            questions.append(ClarifyingQuestion(
+                field="geography",
+                question="Какой основной рынок для вашего продукта?",
+                options=["Россия / СНГ", "Глобально", "Конкретный регион"],
+            ))
+
         return AnalyzeIdeaResponse(
-            context=ContextData(
-                problem=None,
-                solution=None,
-                customer_type=None,
-                industry=None,
-                geography=None,
-            ),
+            context=context,
             summary=f"Мы получили вашу идею: {request.description[:100]}",
-            questions=[
-                ClarifyingQuestion(
-                    field="industry",
-                    question="К какой отрасли относится ваш продукт?",
-                    options=["SaaS", "E-commerce", "FinTech", "EdTech", "Другое"],
-                ),
-                ClarifyingQuestion(
-                    field="customer_type",
-                    question="Кто ваш основной клиент?",
-                    options=["B2B (бизнесы)", "B2C (потребители)", "Оба"],
-                ),
-                ClarifyingQuestion(
-                    field="geography",
-                    question="Какой основной рынок для вашего продукта?",
-                    options=["Россия / СНГ", "Глобально", "Конкретный регион"],
-                ),
-            ],
+            questions=questions,
         )
 
 
