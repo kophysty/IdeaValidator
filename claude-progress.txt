@@ -1,3 +1,30 @@
+=== Session (Feature #25) - 2026-02-24 ===
+
+COMPLETED:
+- Feature #25: POST /api/research SSE Endpoint (PASSING)
+  - Verified POST /api/research route exists in backend/app/main.py (lines 611-627)
+  - Route accepts ResearchInput (description + context) request body
+  - Uses sse-starlette EventSourceResponse to stream SSE events
+  - Streams events from research_event_generator in orchestrator.py
+  - Event types confirmed: 'progress' (8 per-agent status updates) and 'report' (final JSON)
+  - Client disconnection handled by sse-starlette (auto-cancels async generator)
+  - Backend tested via curl: all SSE events stream correctly with proper format
+  - Full end-to-end flow tested via browser automation:
+    Input → Questions → Research (SSE) → Report dashboard
+  - Report displays all sections: score, subcategories, competitors, market, user voice, etc.
+  - Zero console errors (only 2 Recharts warnings about chart dimensions)
+  - No mock data patterns in source code
+  - Updated API base URL from 8100 to 8090 for current backend instance
+
+NOTES:
+- Backend running on port 8090 (started fresh to pick up latest main.py with all endpoints)
+- Old backend on 8085 was missing /api/research endpoint (stale code)
+- LLM not configured (placeholder API key) so fallback report is used - expected behavior
+- Simulation mode completes in ~7 seconds; real LLM mode targets 40-60 seconds
+- Frontend at port 5173, API client uses direct URL (http://localhost:8090) instead of proxy
+
+PROGRESS: 62/68 features passing (91.2%)
+
 === Session (Feature #55) - 2026-02-24 ===
 
 COMPLETED:
