@@ -1,3 +1,36 @@
+=== Session 15 - 2026-02-23 ===
+
+COMPLETED:
+- Feature #21: User Voice - Reddit Data Collection (PASSING)
+  - Extended backend/app/agents/user_voice.py with Reddit data collection
+  - Added generate_reddit_queries(context): generates 2-4 search queries from problem, solution, industry, customer_type
+  - Added collect_reddit_discussions(context): searches Reddit RSS feeds, deduplicates, returns 10-20 discussions
+  - RedditDiscussion dataclass: source (e.g. "Reddit r/startups"), title, url, summary
+  - UserVoiceRedditResult dataclass: discussions[], queries_used[], total_raw_results, total_items
+  - Added /api/user-voice/reddit/queries and /api/user-voice/reddit POST endpoints
+  - Updated agents/__init__.py to export Reddit-related classes and functions
+  - Tested with real Reddit RSS data:
+    - Full SaaS context: 20 items from 100 raw results, 4 queries used
+    - Minimal context (problem only): 2 queries generated
+    - Solution-focused context: 3 queries generated
+  - Verified via Swagger UI: both endpoints visible and functional
+  - Zero console errors, no mock data patterns in source
+
+NOTES:
+- Backend running on port 8089 (ports 8080-8088 occupied by other sessions)
+- user_voice.py already had HN collection from Feature #20; this session added Reddit alongside
+- Uses reddit_service singleton which searches startups, SaaS, Entrepreneur subreddits by default
+- Results sorted by content richness (summary length) for best UX
+- Deduplication by URL prevents cross-query duplicates
+- Committed as part of 8464aad by parallel agent system
+
+PROGRESS: 13/68 features passing (~19.1%)
+
+NEXT:
+- User Voice LLM synthesis (pain_points, opportunities, sentiment)
+- Research orchestrator (parallel agent execution)
+- SSE streaming, scorer, frontend dashboard sections
+
 === Session 14 - 2026-02-23 ===
 
 COMPLETED:
