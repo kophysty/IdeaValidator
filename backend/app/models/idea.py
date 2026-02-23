@@ -86,5 +86,6 @@ class AnalyzeIdeaResponse(BaseModel):
     )
     questions: list[ClarifyingQuestion] = Field(
         default_factory=list,
+        max_length=3,
         description="Clarifying questions for undetermined context fields (0-3 items)",
     )
