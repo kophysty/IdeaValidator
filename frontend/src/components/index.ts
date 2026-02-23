@@ -24,6 +24,9 @@ export { IdeaScoreCard } from "./IdeaScoreCard";
 // PainPointsCard (Pain points bullet list for report dashboard)
 export { PainPointsCard } from "./PainPointsCard";
 
+// OpportunitiesCard (Green-accented opportunities list for report dashboard)
+export { OpportunitiesCard } from "./OpportunitiesCard";
+
 // CompetitorOpportunityCard (Gradient accent card for competitor section)
 export { CompetitorOpportunityCard } from "./CompetitorOpportunityCard";
 
@@ -32,6 +35,9 @@ export { CompetitorCard } from "./CompetitorCard";
 
 // MarketSizeCards (TAM/SAM/SOM cards for report dashboard)
 export { MarketSizeCards } from "./MarketSizeCards";
+
+// MarketDetailCards (CAGR + Market Stage cards below TAM/SAM/SOM)
+export { MarketDetailCards } from "./MarketDetailCards";
 
 // RisksCard (Warning-styled risks list for report dashboard)
 export { RisksCard } from "./RisksCard";

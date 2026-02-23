@@ -20,7 +20,48 @@ import type { AgentState } from "./screens";
 // ---------------------------------------------------------------------------
 const DEMO_REPORT: FullReport = {
   competitor_scout: {
-    competitors: [],
+    competitors: [
+      {
+        name: "Validately",
+        url: "https://validately.com",
+        description: "Платформа для UX-исследований и пользовательского тестирования с интеграцией AI.",
+        pricing: "от $199/мес",
+        strengths: ["Встроенное рекрутирование респондентов", "Интеграция с Figma и Sketch"],
+        weaknesses: ["Нет анализа конкурентов", "Только англоязычный интерфейс"],
+      },
+      {
+        name: "IdeaBuddy",
+        url: "https://ideabuddy.com",
+        description: "Инструмент для планирования и валидации бизнес-идей с шаблонами бизнес-планов.",
+        pricing: "$15/мес",
+        strengths: ["Простой интерфейс", "Шаблоны бизнес-планов", "Финансовые прогнозы"],
+        weaknesses: ["Нет real-time research", "Устаревшие данные рынка"],
+      },
+      {
+        name: "Gummysearch",
+        url: "https://gummysearch.com",
+        description: "Поиск и анализ аудитории Reddit для валидации идей и маркетинга.",
+        pricing: "$29/мес",
+        strengths: ["Глубокий анализ Reddit", "Отслеживание трендов"],
+        weaknesses: ["Только Reddit", "Нет оценки идей"],
+      },
+      {
+        name: "Exploding Topics",
+        url: "https://explodingtopics.com",
+        description: "Трендовый анализ для обнаружения растущих ниш и тем до их массового распространения.",
+        pricing: "от $39/мес",
+        strengths: ["Предсказание трендов", "Большая база данных", "API доступ"],
+        weaknesses: ["Нет анализа конкуренции", "Высокая цена для стартапов"],
+      },
+      {
+        name: "Starter Story",
+        url: "https://starterstory.com",
+        description: "База кейсов успешных стартапов с данными о доходах и стратегиях роста.",
+        pricing: "$29/мес",
+        strengths: ["Реальные кейсы", "Данные о доходах", "Большая база"],
+        weaknesses: ["Нет автоматического анализа", "Bias к успешным историям"],
+      },
+    ],
     opportunity: "AI-powered idea validation is still nascent with no dominant player.",
     positioning_summary: "First-mover advantage in Russian-speaking market.",
   },
@@ -30,7 +71,11 @@ const DEMO_REPORT: FullReport = {
     som: "$50M",
     stage: "growing",
     cagr: "12.5%",
-    sources: [],
+    sources: [
+      "https://www.grandviewresearch.com/industry-analysis/startup-market",
+      "https://www.statista.com/statistics/startup-industry",
+      "https://www.crunchbase.com/discover/funding-rounds",
+    ],
   },
   user_voice: {
     items: [],
@@ -39,7 +84,11 @@ const DEMO_REPORT: FullReport = {
       "Существующие инструменты дают generic ответы без реальных данных",
       "Сложно найти конкурентов в нишевых рынках",
     ],
-    opportunities: [],
+    opportunities: [
+      "Русскоязычный рынок валидации идей практически не занят — первопроходцы получат максимальное преимущество",
+      "Интеграция real-time данных из нескольких источников даёт уникальное конкурентное преимущество",
+      "Растущий тренд на no-code/low-code снижает барьер входа для потенциальных пользователей",
+    ],
   },
   scorer: {
     total: 72,

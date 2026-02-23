@@ -4,11 +4,13 @@ import { Layout } from "../components/Layout";
 import { IdeaScoreCard } from "../components/IdeaScoreCard";
 import { SubcategoryScoreBars } from "../components/SubcategoryScoreBars";
 import { PainPointsCard } from "../components/PainPointsCard";
+import { OpportunitiesCard } from "../components/OpportunitiesCard";
 import { RecommendationsCard } from "../components/RecommendationsCard";
 import { RisksCard } from "../components/RisksCard";
 import { CompetitorOpportunityCard } from "../components/CompetitorOpportunityCard";
 import { CompetitorCard } from "../components/CompetitorCard";
 import { MarketSizeCards } from "../components/MarketSizeCards";
+import { MarketDetailCards } from "../components/MarketDetailCards";
 import { StartupWisdomCard } from "../components/StartupWisdomCard";
 import { Heading, Text } from "../components/Typography";
 import { Button } from "../components/Button";
@@ -62,9 +64,17 @@ export function ReportScreen({
           <SubcategoryScoreBars categories={scorer.categories} />
         </div>
 
-        {/* Pain Points — User Voice */}
-        {report.user_voice?.pain_points && report.user_voice.pain_points.length > 0 && (
-          <PainPointsCard painPoints={report.user_voice.pain_points} />
+        {/* Pain Points & Opportunities — User Voice (red vs green contrast) */}
+        {((report.user_voice?.pain_points && report.user_voice.pain_points.length > 0) ||
+          (report.user_voice?.opportunities && report.user_voice.opportunities.length > 0)) && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {report.user_voice?.pain_points && report.user_voice.pain_points.length > 0 && (
+              <PainPointsCard painPoints={report.user_voice.pain_points} />
+            )}
+            {report.user_voice?.opportunities && report.user_voice.opportunities.length > 0 && (
+              <OpportunitiesCard opportunities={report.user_voice.opportunities} />
+            )}
+          </div>
         )}
 
         {/* Recommendations + Risks — Two-column row */}
@@ -108,6 +118,15 @@ export function ReportScreen({
             tam={report.market_analyst.tam}
             sam={report.market_analyst.sam}
             som={report.market_analyst.som}
+          />
+        )}
+
+        {/* CAGR + Market Stage — below TAM/SAM/SOM */}
+        {report.market_analyst && (
+          <MarketDetailCards
+            cagr={report.market_analyst.cagr}
+            stage={report.market_analyst.stage}
+            sources={report.market_analyst.sources}
           />
         )}
 
