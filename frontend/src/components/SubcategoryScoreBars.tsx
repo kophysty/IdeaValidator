@@ -1,41 +1,7 @@
 import { useState, useEffect } from "react";
-import { cn } from "@/lib/utils";
+import { cn, getScoreColor } from "@/lib/utils";
 import { Card } from "./Card";
 import type { ScoreCategory } from "../types";
-
-// ---------------------------------------------------------------------------
-// Color helpers (same logic as IdeaScoreCard: green >=70, yellow >=40, red <40)
-// ---------------------------------------------------------------------------
-
-function getBarColor(score: number): {
-  bg: string;
-  fill: string;
-  text: string;
-  textHex: string;
-} {
-  if (score >= 70) {
-    return {
-      bg: "bg-success-100",
-      fill: "bg-success-500",
-      text: "text-success-600",
-      textHex: "#16a34a",
-    };
-  }
-  if (score >= 40) {
-    return {
-      bg: "bg-warning-100",
-      fill: "bg-warning-500",
-      text: "text-warning-600",
-      textHex: "#ca8a04",
-    };
-  }
-  return {
-    bg: "bg-danger-100",
-    fill: "bg-danger-500",
-    text: "text-danger-600",
-    textHex: "#dc2626",
-  };
-}
 
 // ---------------------------------------------------------------------------
 // Single Subcategory Bar
@@ -48,7 +14,7 @@ interface SubcategoryBarProps {
 }
 
 function SubcategoryBar({ category, delay = 0 }: SubcategoryBarProps) {
-  const color = getBarColor(category.score);
+  const color = getScoreColor(category.score);
   const [width, setWidth] = useState(0);
 
   useEffect(() => {
@@ -66,7 +32,7 @@ function SubcategoryBar({ category, delay = 0 }: SubcategoryBarProps) {
           {category.name}
         </span>
         <span
-          className={cn("text-sm font-bold tabular-nums shrink-0", color.text)}
+          className={cn("text-sm font-bold tabular-nums shrink-0", color.textClass)}
           style={{ color: color.textHex }}
         >
           {category.score}
@@ -74,11 +40,11 @@ function SubcategoryBar({ category, delay = 0 }: SubcategoryBarProps) {
       </div>
 
       {/* Progress bar */}
-      <div className={cn("h-2.5 rounded-full overflow-hidden", color.bg)}>
+      <div className={cn("h-2.5 rounded-full overflow-hidden", color.trackClass)}>
         <div
           className={cn(
             "h-full rounded-full transition-all duration-1000 ease-out",
-            color.fill
+            color.fillClass
           )}
           style={{ width: `${width}%` }}
           role="progressbar"

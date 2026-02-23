@@ -7,41 +7,7 @@ import {
 } from "recharts";
 import { Card } from "./Card";
 import { Text } from "./Typography";
-
-// ---------------------------------------------------------------------------
-// Color helpers
-// ---------------------------------------------------------------------------
-
-/** Returns a color config based on score value: green >=70, yellow >=40, red <40 */
-function getScoreColor(score: number): {
-  fill: string;
-  text: string;
-  bg: string;
-  label: string;
-} {
-  if (score >= 70) {
-    return {
-      fill: "#22c55e",       // success-500
-      text: "text-success-500",
-      bg: "bg-success-50",
-      label: "Отличный потенциал",
-    };
-  }
-  if (score >= 40) {
-    return {
-      fill: "#eab308",       // warning-500
-      text: "text-warning-500",
-      bg: "bg-warning-50",
-      label: "Требует доработки",
-    };
-  }
-  return {
-    fill: "#ef4444",         // danger-500
-    text: "text-danger-500",
-    bg: "bg-danger-50",
-    label: "Высокий риск",
-  };
-}
+import { getScoreColor } from "@/lib/utils";
 
 // ---------------------------------------------------------------------------
 // IdeaScoreCard Component
@@ -95,7 +61,7 @@ export function IdeaScoreCard({ score, className }: IdeaScoreCardProps) {
     {
       name: "Score",
       value: score,
-      fill: color.fill,
+      fill: color.hex,
     },
   ];
 
@@ -138,7 +104,7 @@ export function IdeaScoreCard({ score, className }: IdeaScoreCardProps) {
         {/* Centered score number overlay */}
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span
-            className={`text-6xl font-bold tabular-nums leading-none ${color.text}`}
+            className={`text-6xl font-bold tabular-nums leading-none ${color.textClass}`}
             data-testid="score-value"
           >
             {displayScore}
@@ -148,11 +114,11 @@ export function IdeaScoreCard({ score, className }: IdeaScoreCardProps) {
       </div>
 
       {/* Score label */}
-      <div className={`mt-4 px-4 py-1.5 rounded-full ${color.bg}`}>
+      <div className={`mt-4 px-4 py-1.5 rounded-full ${color.bgClass}`}>
         <Text
           variant="muted"
-          className={`!${color.text} font-semibold text-sm`}
-          style={{ color: color.fill }}
+          className={`!${color.textClass} font-semibold text-sm`}
+          style={{ color: color.hex }}
         >
           {color.label}
         </Text>
