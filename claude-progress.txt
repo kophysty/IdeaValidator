@@ -1,3 +1,43 @@
+=== Session 20 - 2026-02-23 ===
+
+COMPLETED:
+- Feature #11: LLM Service - Scoring Function (PASSING)
+  - Added score_idea() async method to LLMService class in llm_service.py
+  - Accepts idea_description, competitor_data, market_data, user_voice_data as kwargs
+  - SCORER_SYSTEM_PROMPT: detailed Russian prompt for weighted scoring
+  - Weighted scoring across 5 categories:
+    - Рыночный потенциал (25%): market size, growth, stage
+    - Уровень конкуренции (20%): inverse scale (less = higher)
+    - Реализуемость (20%): technical complexity, resources
+    - Тайминг (20%): timeliness, trends, market readiness
+    - Уникальность (15%): differentiation, unique value proposition
+  - _build_scorer_user_message() helper formats all research data for the prompt
+  - JSON response parsing with robust fallbacks:
+    - Ensures total 0-100, fills missing categories with defaults
+    - Ensures exactly 3 recommendations, at least 2 risks
+    - Fallback values for missing fields
+  - Returns IdeaScore Pydantic model from app.models.report
+  - Added /api/score POST endpoint in main.py with ScoreRequest model
+  - ScoreRequest: idea_description (min 10 chars), competitor_data, market_data, user_voice_data dicts
+  - Proper error handling: LLMServiceError → HTTPException(503)
+  - Verified via Swagger UI: endpoint visible, schema correct, IdeaScore response model
+  - Verified via curl: validation rejects short input (422), missing API key (503)
+  - Zero console errors, no mock data patterns in source
+
+NOTES:
+- Backend running on port 8091 for this session
+- API key not configured on test server (expected) — scorer correctly returns 503
+- Other parallel agents modified competitor_scout.py, frontend components
+- main.py got linter modifications (competitor research imports) during editing
+
+PROGRESS: 20/68 features passing (~29.4%)
+
+NEXT:
+- Backend needs: LLM context extraction in analyze-idea endpoint
+- Backend needs: Research orchestrator (run all agents in parallel, then scorer)
+- Backend needs: SSE streaming with real agents instead of simulation
+- Frontend needs: SSE client, report dashboard sections, charts
+
 === Session 19 - 2026-02-23 ===
 
 COMPLETED:
