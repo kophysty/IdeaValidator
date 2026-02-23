@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Lightbulb, ArrowRight, Loader2 } from "lucide-react";
+import { Lightbulb, ArrowRight, Loader2, AlertTriangle, WifiOff, ServerCrash } from "lucide-react";
 import type { AnalyzeIdeaResponse } from "../types";
 import { analyzeIdea, ApiError } from "../lib/api";
 import { Layout } from "../components/Layout";
@@ -22,6 +22,8 @@ export function IdeaInputScreen({ onSubmit }: IdeaInputScreenProps) {
   const [idea, setIdea] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Track error type to display appropriate icon and styling
+  const [errorType, setErrorType] = useState<"network" | "server" | "unknown">("unknown");
 
   const canSubmit = idea.trim().length >= 10 && !loading;
 
@@ -29,16 +31,30 @@ export function IdeaInputScreen({ onSubmit }: IdeaInputScreenProps) {
     if (!canSubmit) return;
     setLoading(true);
     setError(null);
+    setErrorType("unknown");
     try {
       const response = await analyzeIdea(idea.trim());
       onSubmit(idea.trim(), response);
     } catch (err) {
       if (err instanceof ApiError) {
-        setError(`Ошибка сервера (${err.status}): ${err.message}`);
+        // Server returned an error response (4xx, 5xx)
+        setErrorType("server");
+        if (err.status === 422) {
+          setError("Ошибка валидации: проверьте, что описание идеи корректно и содержит минимум 10 символов.");
+        } else if (err.status === 429) {
+          setError("Слишком много запросов. Пожалуйста, подождите немного и попробуйте снова.");
+        } else if (err.status >= 500) {
+          setError("Сервер временно недоступен. Пожалуйста, попробуйте снова через несколько секунд.");
+        } else {
+          setError(`Ошибка сервера (${err.status}). Пожалуйста, попробуйте ещё раз.`);
+        }
       } else if (err instanceof Error) {
-        setError(err.message);
+        // Network error (server unreachable, CORS, DNS, timeout)
+        setErrorType("network");
+        setError("Не удалось подключиться к серверу. Проверьте интернет-соединение и попробуйте снова.");
       } else {
-        setError("Произошла неизвестная ошибка");
+        setErrorType("unknown");
+        setError("Произошла неизвестная ошибка. Попробуйте ещё раз.");
       }
     } finally {
       setLoading(false);
@@ -95,10 +111,25 @@ export function IdeaInputScreen({ onSubmit }: IdeaInputScreenProps) {
           </div>
           {error && (
             <div
-              className="bg-danger-50 border border-danger-200 rounded-xl p-3 text-danger-700 text-sm"
+              className="bg-danger-50 border border-danger-200 rounded-xl p-4 text-danger-700 text-sm flex items-start gap-3"
+              role="alert"
               data-testid="error-message"
             >
-              {error}
+              <div className="flex-shrink-0 mt-0.5">
+                {errorType === "network" ? (
+                  <WifiOff className="w-5 h-5 text-danger-500" />
+                ) : errorType === "server" ? (
+                  <ServerCrash className="w-5 h-5 text-danger-500" />
+                ) : (
+                  <AlertTriangle className="w-5 h-5 text-danger-500" />
+                )}
+              </div>
+              <div>
+                <p className="font-medium" data-testid="error-text">{error}</p>
+                <p className="text-danger-500 text-xs mt-1">
+                  Нажмите «Анализировать идею» чтобы попробовать снова
+                </p>
+              </div>
             </div>
           )}
           <Button
