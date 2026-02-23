@@ -16,7 +16,12 @@ from app.models import (
 )
 from app.agents.competitor_scout import generate_search_queries
 from app.agents.market_analyst import market_analyst
-from app.agents.user_voice import collect_hn_discussions, generate_hn_keywords
+from app.agents.user_voice import (
+    collect_hn_discussions,
+    collect_reddit_discussions,
+    generate_hn_keywords,
+    generate_reddit_queries,
+)
 from app.services.hn_service import hn_service
 from app.services.llm_service import LLMServiceError, llm_service
 from app.services.reddit_service import reddit_service
@@ -256,4 +261,32 @@ async def user_voice_hn(context: ContextData) -> dict:
     queries HN Algolia API, and returns relevant discussions with 10+ points.
     """
     result = await collect_hn_discussions(context)
+    return result.to_dict()
+
+
+@app.post("/api/user-voice/reddit/queries")
+async def user_voice_reddit_queries(context: ContextData) -> dict:
+    """
+    Generate Reddit search queries for the User Voice agent.
+
+    Accepts structured idea context and returns 2-4 search queries
+    derived from the problem, solution, industry, and customer type fields.
+    """
+    queries = generate_reddit_queries(context)
+    return {
+        "queries": queries,
+        "count": len(queries),
+    }
+
+
+@app.post("/api/user-voice/reddit")
+async def user_voice_reddit(context: ContextData) -> dict:
+    """
+    Collect Reddit discussions for the User Voice agent.
+
+    Accepts structured idea context, generates search queries,
+    searches Reddit RSS feeds across startups/SaaS/Entrepreneur subreddits,
+    and returns 10-20 relevant discussions with title, url, summary, and source.
+    """
+    result = await collect_reddit_discussions(context)
     return result.to_dict()
