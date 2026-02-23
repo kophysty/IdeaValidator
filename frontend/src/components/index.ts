@@ -17,3 +17,9 @@ export { Heading, Text, Badge } from "./Typography";
 
 // Button
 export { Button } from "./Button";
+
+// IdeaScoreCard (Circular progress bar for report dashboard)
+export { IdeaScoreCard } from "./IdeaScoreCard";
+
+// PainPointsCard (Pain points bullet list for report dashboard)
+export { PainPointsCard } from "./PainPointsCard";
