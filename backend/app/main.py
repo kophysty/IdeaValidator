@@ -14,6 +14,9 @@ from app.models import (
     ContextData,
     IdeaInput,
 )
+from app.agents.competitor_scout import generate_search_queries
+from app.agents.market_analyst import market_analyst
+from app.agents.user_voice import collect_hn_discussions, generate_hn_keywords
 from app.services.hn_service import hn_service
 from app.services.llm_service import LLMServiceError, llm_service
 from app.services.reddit_service import reddit_service
@@ -191,3 +194,66 @@ async def llm_status() -> dict:
         "configured": llm_service.is_configured,
         "model": llm_service.model,
     }
+
+
+# ---------------------------------------------------------------------------
+# Competitor Scout Endpoints
+# ---------------------------------------------------------------------------
+
+@app.post("/api/competitors/queries")
+async def competitor_search_queries(context: ContextData) -> dict:
+    """
+    Generate search queries for the Competitor Scout agent.
+
+    Accepts structured idea context and returns 2-3 English search queries
+    optimized for finding niche competitors.
+    """
+    result = generate_search_queries(context)
+    return result.to_dict()
+
+
+# ---------------------------------------------------------------------------
+# Market Analyst Endpoints
+# ---------------------------------------------------------------------------
+
+@app.post("/api/market/queries")
+async def market_search_queries(context: ContextData) -> dict:
+    """
+    Generate search queries for the Market Analyst agent.
+
+    Accepts structured idea context and returns web + news search queries
+    targeting market size (TAM), growth rates (CAGR), and trends.
+    """
+    result = market_analyst.generate_search_queries(context)
+    return result.to_dict()
+
+
+# ---------------------------------------------------------------------------
+# User Voice Endpoints
+# ---------------------------------------------------------------------------
+
+@app.post("/api/user-voice/keywords")
+async def user_voice_keywords(context: ContextData) -> dict:
+    """
+    Generate HN search keywords for the User Voice agent.
+
+    Accepts structured idea context and returns 2-3 search keywords
+    derived from the problem and solution fields.
+    """
+    keywords = generate_hn_keywords(context)
+    return {
+        "keywords": keywords,
+        "count": len(keywords),
+    }
+
+
+@app.post("/api/user-voice/hn")
+async def user_voice_hn(context: ContextData) -> dict:
+    """
+    Collect HackerNews discussions for the User Voice agent.
+
+    Accepts structured idea context, generates search keywords,
+    queries HN Algolia API, and returns relevant discussions with 10+ points.
+    """
+    result = await collect_hn_discussions(context)
+    return result.to_dict()
