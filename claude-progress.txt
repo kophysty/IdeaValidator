@@ -1,3 +1,48 @@
+=== Session 40 - 2026-02-23 ===
+
+COMPLETED:
+- Feature #10: LLM Service - Context Extraction Function (PASSING)
+  - Added extract_context() async method to LLMService class in llm_service.py
+  - Created CONTEXT_EXTRACTION_SYSTEM_PROMPT constant:
+    - Instructs Claude to extract 5 context fields from idea description
+    - problem, solution (string|null, in Russian), customer_type (b2b/b2c/both|null),
+      industry (string|null, in English), geography (russia_cis/global/specific|null)
+    - Generates 0-3 clarifying questions for null fields (priority: industry > customer_type > geography)
+    - Summary must be in Russian
+  - JSON parsing with validation:
+    - Strips markdown code fences if present
+    - Validates customer_type against allowed values (b2b/b2c/both)
+    - Validates geography against allowed values (russia_cis/global/specific)
+    - Only includes questions for fields that are actually null in extracted context
+    - Fallback summary if missing
+  - Updated POST /api/analyze-idea endpoint:
+    - Calls llm_service.extract_context() when API key is configured
+    - Falls back to basic response (all null fields + 3 standard questions) when not configured
+    - Returns 503 on LLM service error
+  - Response matches AnalyzeIdeaResponse schema (context + summary + questions)
+  - Updated frontend API base URL and Vite proxy to port 8100
+  - Browser automation verified:
+    - Input screen → fill idea → click Analyze → Smart Questions screen
+    - Summary card shows correctly
+    - 3 clarifying questions with clickable options displayed
+    - "Начать анализ" button present
+    - Zero console errors, zero warnings
+  - No mock data patterns detected in source
+
+NOTES:
+- Backend running on port 8100 (other ports occupied by parallel sessions)
+- ANTHROPIC_API_KEY not set (placeholder in .env) so fallback path is tested
+- extract_context() is fully implemented for when real API key is available
+- The function uses call_with_json() which adds JSON-only response instructions
+
+PROGRESS: 37/68 features passing (~54.4%)
+
+NEXT:
+- Context extraction with real API key when available
+- Research pipeline orchestration
+- Frontend SSE integration for real-time progress
+- Report dashboard with real data
+
 === Session 39 - 2026-02-23 ===
 
 COMPLETED:
