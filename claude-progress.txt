@@ -186,3 +186,39 @@ NEXT:
 - Frontend needs: Full report dashboard sections (competitors, market, user voice)
 - Frontend needs: shadcn/ui, Recharts, Lucide icons integration
 - Backend needs: Research agents, SSE streaming, scorer
+
+=== Session 7 - 2026-02-23 ===
+
+COMPLETED:
+- Feature #30: API Client - REST Calls (PASSING)
+  - Created frontend/src/lib/api.ts with complete API client module
+  - Implemented analyzeIdea(description: string): Promise<AnalyzeIdeaResponse>
+  - Uses fetch API with Content-Type: application/json and Accept: application/json headers
+  - Base URL configurable via VITE_API_BASE_URL env var, defaults to http://localhost:8085
+  - TypeScript types: AnalyzeIdeaRequest, AnalyzeIdeaResponse, IdeaContext, ClarifyingQuestion
+  - ApiError class with HTTP status code and response details for error handling
+  - Network error handling with meaningful messages (server unreachable, CORS, DNS)
+  - handleErrorResponse parses FastAPI error format ({ detail: "..." })
+  - Updated backend port from 8080 to 8085 (port 8080 occupied by Cap'n'Gap gateway)
+  - Updated Vite proxy to forward /api to localhost:8085
+  - Browser automation verified:
+    - Full end-to-end: fill textarea → click Analyze → API call → Smart Questions screen
+    - Backend response correctly parsed and rendered (summary + 3 clarifying questions)
+    - Zero console errors/warnings
+  - No mock data patterns in frontend source
+  - TypeScript strict mode compiles with zero errors
+
+NOTES:
+- Port 8080 still occupied by Cap'n'Gap API Gateway - all configs updated to use 8085
+- Another agent (session 6) already created wizard screens that import from lib/api
+- IdeaInputScreen was already wired up to use analyzeIdea() by parallel agent
+- types.ts re-exports IdeaContext, ClarifyingQuestion, AnalyzeIdeaResponse from lib/api
+- Backend main.py includes analyze-idea endpoint (placeholder until LLM service integrated)
+
+PROGRESS: 6/68 features passing (~8.8%)
+
+NEXT:
+- Frontend needs: SSE client helper (lib/sse.ts)
+- Frontend needs: Full report dashboard sections
+- Frontend needs: shadcn/ui, Recharts, Lucide icons
+- Backend needs: LLM service integration, research agents, SSE streaming
