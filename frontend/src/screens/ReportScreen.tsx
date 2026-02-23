@@ -1,8 +1,8 @@
-import type { ResearchReport } from "../types";
+import type { FullReport } from "../types";
 
 interface ReportScreenProps {
   ideaText: string;
-  report: ResearchReport;
+  report: FullReport;
   onNewAnalysis: () => void;
 }
 

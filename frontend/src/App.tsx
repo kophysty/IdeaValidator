@@ -2,10 +2,11 @@ import { useState, useCallback } from "react";
 import type {
   WizardStep,
   UserAnswers,
-  ResearchReport,
+  FullReport,
   AgentName,
+  ContextData,
+  AnalyzeIdeaResponse,
 } from "./types";
-import type { AnalyzeIdeaResponse, IdeaContext } from "./lib/api";
 import {
   IdeaInputScreen,
   SmartQuestionsScreen,
@@ -38,7 +39,7 @@ function App() {
 
   // Step 2: Context extracted by LLM + clarifying questions
   const [contextData, setContextData] = useState<{
-    context: IdeaContext;
+    context: ContextData;
     summary: string;
     questions: AnalyzeIdeaResponse["questions"];
   } | null>(null);
@@ -52,7 +53,7 @@ function App() {
   );
 
   // Step 4: Final research report
-  const [researchResults, setResearchResults] = useState<ResearchReport | null>(
+  const [researchResults, setResearchResults] = useState<FullReport | null>(
     null
   );
 
@@ -88,7 +89,7 @@ function App() {
   // Transition: Step 3 → Step 4 (goToReport)
   // Called when all 4 research agents complete
   // -------------------------------------------------------------------------
-  const goToReport = useCallback((report: ResearchReport) => {
+  const goToReport = useCallback((report: FullReport) => {
     setResearchResults(report);
     setStep("report");
   }, []);

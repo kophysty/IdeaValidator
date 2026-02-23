@@ -1,4 +1,4 @@
-import type { AgentName, AgentStatus, ResearchReport } from "../types";
+import type { AgentName, AgentStatus, FullReport } from "../types";
 
 /** Track per-agent progress */
 export interface AgentState {
@@ -8,7 +8,7 @@ export interface AgentState {
 
 interface ResearchProgressScreenProps {
   agents: Record<AgentName, AgentState>;
-  onComplete: (report: ResearchReport) => void;
+  onComplete: (report: FullReport) => void;
 }
 
 /**

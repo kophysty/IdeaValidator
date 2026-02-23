@@ -1,8 +1,8 @@
-import type { IdeaContext, UserAnswers } from "../types";
+import type { ContextData, UserAnswers } from "../types";
 
 interface SmartQuestionsScreenProps {
   summary: string;
-  context: IdeaContext;
+  context: ContextData;
   questions: Array<{
     field: string;
     question: string;
