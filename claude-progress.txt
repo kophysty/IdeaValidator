@@ -1,3 +1,36 @@
+=== Session 34 - 2026-02-23 ===
+
+COMPLETED:
+- Feature #36: Screen 1 - Submit Button with Loading (PASSING)
+  - Switched IdeaInputScreen from custom Button to shadcn/ui Button (@/components/ui/button)
+  - Added Loader2 icon from lucide-react for loading spinner animation
+  - Button uses variant="default" with custom className for primary-600 styling
+  - Loading state shows spinning Loader2 icon + "Анализируем..." text
+  - Normal state shows "Анализировать идею" + ArrowRight icon
+  - Fixed App.tsx: removed TEST_REPORT reference and dev fixtures left by other agents
+  - All 7 feature steps verified:
+    1. Primary button "Анализировать идею" present ✓
+    2. Button disabled when < 10 chars ✓
+    3. Loading spinner shown on click ✓
+    4. analyzeIdea() called from API client ✓
+    5. goToQuestions() called with response data on success ✓
+    6. Button re-enabled on error, error message shown ✓
+    7. Uses shadcn/ui Button component ✓
+  - Zero console errors, no mock data patterns
+  - Browser automation verified full end-to-end flow (input → questions)
+
+NOTES:
+- Backend running on port 8090, frontend on port 5173
+- Another agent left TEST_REPORT test fixture in App.tsx which caused ReferenceError - fixed
+- App.tsx also had devMode/devReport test data from another agent's session - cleaned up
+
+PROGRESS: 32/68 features passing (~47.1%)
+
+NEXT:
+- More Screen 1/Screen 2 features
+- Research pipeline SSE integration
+- Report dashboard sections
+
 === Session 33 - 2026-02-23 ===
 
 COMPLETED:
