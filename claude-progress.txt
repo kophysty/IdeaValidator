@@ -1,3 +1,20 @@
+=== Session 13 - 2026-02-23 ===
+
+COMPLETED:
+- Feature #20: User Voice - HackerNews Data Collection (PASSING)
+  - Created backend/app/agents/user_voice.py
+  - generate_hn_keywords(context): generates 2-3 search keywords from problem, solution, industry
+  - collect_hn_discussions(context): parallel HN Algolia API queries, dedup, 10+ pts filter
+  - HNDiscussion/UserVoiceHNResult dataclasses with to_dict()
+  - Added /api/user-voice/keywords and /api/user-voice/hn POST endpoints
+  - Verified via curl and Swagger UI with real HN data
+  - Zero console errors, no mock data patterns
+
+PROGRESS: 13/68 features passing (19.1%)
+
+NEXT:
+- User Voice Reddit collection, orchestrator, scorer, frontend SSE/dashboard
+
 === Session 11 - 2026-02-23 ===
 
 COMPLETED:
