@@ -1,4 +1,17 @@
+import { RefreshCw } from "lucide-react";
+import {
+  RadarChart,
+  PolarGrid,
+  PolarAngleAxis,
+  PolarRadiusAxis,
+  Radar,
+  ResponsiveContainer,
+} from "recharts";
 import type { FullReport } from "../types";
+import { Layout } from "../components/Layout";
+import { Card } from "../components/Card";
+import { Heading, Text } from "../components/Typography";
+import { Button } from "../components/Button";
 
 interface ReportScreenProps {
   ideaText: string;
@@ -9,8 +22,8 @@ interface ReportScreenProps {
 /**
  * Step 4: Report Dashboard Screen
  *
- * Full scrollable dashboard with score, recommendations, competitors,
- * market data, user voice, and startup wisdom sections.
+ * Full scrollable dashboard with score, Recharts radar chart,
+ * recommendations, competitors, market data, user voice sections.
  */
 export function ReportScreen({
   ideaText,
@@ -25,47 +38,93 @@ export function ReportScreen({
         ? "text-warning-500"
         : "text-danger-500";
 
+  // Build radar chart data from score categories
+  const radarData = scorer.categories.map((cat) => ({
+    subject: cat.name,
+    score: cat.score,
+    fullMark: 100,
+  }));
+
   return (
-    <div data-testid="screen-report" className="min-h-screen bg-neutral-50 py-8">
-      <div className="max-w-6xl mx-auto px-4 space-y-8">
+    <Layout variant="neutral">
+      <div data-testid="screen-report" className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-neutral-900">
-              Отчёт валидации
-            </h1>
-            <p className="text-neutral-500 mt-1">{ideaText}</p>
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="min-w-0">
+            <Heading level={1}>Отчёт валидации</Heading>
+            <Text variant="muted" className="mt-1 truncate max-w-lg">
+              {ideaText}
+            </Text>
           </div>
-          <button
+          <Button
+            variant="primary"
+            size="md"
+            icon={<RefreshCw className="w-4 h-4" />}
             onClick={onNewAnalysis}
-            className="bg-primary-600 hover:bg-primary-700 text-white font-medium py-2 px-6 rounded-xl transition-colors cursor-pointer"
           >
             Новый анализ
-          </button>
+          </Button>
         </div>
 
-        {/* Score */}
-        <div className="bg-white rounded-2xl shadow-sm border border-neutral-200 p-8">
-          <div className="text-center">
-            <span className={`text-6xl font-bold ${scoreColor}`}>
+        {/* Score + Radar Chart */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Overall Score */}
+          <Card padding="lg" className="flex flex-col items-center justify-center">
+            <span className={`text-7xl font-bold ${scoreColor}`}>
               {scorer.total}
             </span>
-            <p className="text-neutral-500 mt-2">из 100</p>
-          </div>
+            <Text variant="muted" className="mt-2">
+              из 100
+            </Text>
+          </Card>
+
+          {/* Radar Chart (Recharts) */}
+          <Card padding="md">
+            <Text variant="muted" className="text-center mb-2">
+              Оценка по категориям
+            </Text>
+            {radarData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={250}>
+                <RadarChart data={radarData}>
+                  <PolarGrid stroke="#e2e8f0" />
+                  <PolarAngleAxis
+                    dataKey="subject"
+                    tick={{ fontSize: 12, fill: "#64748b" }}
+                  />
+                  <PolarRadiusAxis
+                    angle={30}
+                    domain={[0, 100]}
+                    tick={{ fontSize: 10, fill: "#94a3b8" }}
+                  />
+                  <Radar
+                    name="Score"
+                    dataKey="score"
+                    stroke="#6366f1"
+                    fill="#6366f1"
+                    fillOpacity={0.3}
+                  />
+                </RadarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-[250px] flex items-center justify-center">
+                <Text variant="muted">Нет данных для графика</Text>
+              </div>
+            )}
+          </Card>
         </div>
 
         {/* Placeholder for full report sections */}
-        <div className="bg-white rounded-2xl shadow-sm border border-neutral-200 p-6">
-          <p className="text-neutral-400 text-center">
+        <Card>
+          <Text variant="muted" className="text-center">
             Report dashboard sections will be rendered here
-          </p>
-        </div>
+          </Text>
+        </Card>
 
         {/* Footer */}
-        <p className="text-xs text-neutral-400 text-center">
+        <Text variant="caption" className="text-center">
           Powered by SuperMVP.space — AI-first MVP разработка
-        </p>
+        </Text>
       </div>
-    </div>
+    </Layout>
   );
 }

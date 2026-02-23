@@ -1,6 +1,11 @@
 import { useState } from "react";
+import { Lightbulb, ArrowRight } from "lucide-react";
 import type { AnalyzeIdeaResponse } from "../types";
 import { analyzeIdea, ApiError } from "../lib/api";
+import { Layout } from "../components/Layout";
+import { Card } from "../components/Card";
+import { Heading, Text } from "../components/Typography";
+import { Button } from "../components/Button";
 
 interface IdeaInputScreenProps {
   onSubmit: (ideaText: string, response: AnalyzeIdeaResponse) => void;
@@ -9,8 +14,8 @@ interface IdeaInputScreenProps {
 /**
  * Step 1: Idea Input Screen
  *
- * Hero section with gradient background, textarea for idea description,
- * and "Анализировать идею" button. Calls POST /api/analyze-idea on submit.
+ * Hero section with gradient background (indigo -> purple), textarea for idea
+ * description, and "Анализировать идею" button. Calls POST /api/analyze-idea.
  */
 export function IdeaInputScreen({ onSubmit }: IdeaInputScreenProps) {
   const [idea, setIdea] = useState("");
@@ -40,20 +45,22 @@ export function IdeaInputScreen({ onSubmit }: IdeaInputScreenProps) {
   };
 
   return (
-    <div
-      data-testid="screen-input"
-      className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary-50 to-accent-400/10"
-    >
-      <div className="bg-white rounded-2xl shadow-sm border border-neutral-200 p-8 max-w-2xl w-full mx-4">
-        <h1 className="text-4xl font-bold tracking-tight text-neutral-900 text-center mb-2">
-          IDea Validator
-        </h1>
-        <p className="text-neutral-500 text-center mb-8">
+    <Layout variant="gradient" centered footer="Powered by SuperMVP.space">
+      <Card padding="lg" data-testid="screen-input">
+        {/* Title with icon */}
+        <div className="flex items-center justify-center gap-3 mb-2">
+          <Lightbulb className="w-8 h-8 text-primary-500" />
+          <Heading level={1} className="text-center">
+            IDea Validator
+          </Heading>
+        </div>
+        <Text variant="muted" className="text-center mb-8">
           Мгновенная валидация стартап-идей с помощью AI
-        </p>
+        </Text>
+
         <div className="space-y-4">
           <textarea
-            className="w-full h-32 p-4 border border-neutral-200 rounded-xl text-neutral-700 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none"
+            className="w-full h-32 p-4 border border-neutral-200 rounded-xl text-neutral-700 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none text-base"
             placeholder="Опишите вашу стартап-идею в 1-2 предложениях"
             value={idea}
             onChange={(e) => setIdea(e.target.value)}
@@ -67,19 +74,20 @@ export function IdeaInputScreen({ onSubmit }: IdeaInputScreenProps) {
               {error}
             </div>
           )}
-          <button
-            className="w-full bg-primary-600 hover:bg-primary-700 text-white font-medium py-3 px-6 rounded-xl transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          <Button
+            variant="primary"
+            size="md"
+            fullWidth
+            loading={loading}
+            icon={!loading ? <ArrowRight className="w-5 h-5" /> : undefined}
             onClick={handleSubmit}
             disabled={!canSubmit}
             data-testid="analyze-button"
           >
             {loading ? "Анализируем..." : "Анализировать идею"}
-          </button>
+          </Button>
         </div>
-        <p className="text-xs text-neutral-400 text-center mt-6">
-          Powered by SuperMVP.space
-        </p>
-      </div>
-    </div>
+      </Card>
+    </Layout>
   );
 }

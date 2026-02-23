@@ -1,4 +1,9 @@
+import { Brain, Play } from "lucide-react";
 import type { ContextData, UserAnswers } from "../types";
+import { Layout } from "../components/Layout";
+import { Card, CardHeader } from "../components/Card";
+import { Badge } from "../components/Typography";
+import { Button } from "../components/Button";
 
 interface SmartQuestionsScreenProps {
   summary: string;
@@ -28,41 +33,33 @@ export function SmartQuestionsScreen({
   onStartResearch,
 }: SmartQuestionsScreenProps) {
   return (
-    <div data-testid="screen-questions" className="min-h-screen flex items-center justify-center bg-neutral-50">
-      <div className="max-w-2xl w-full mx-4 space-y-6">
+    <Layout variant="neutral" centered>
+      <div data-testid="screen-questions" className="space-y-6">
         {/* Summary Card */}
-        <div className="bg-white rounded-2xl shadow-sm border border-neutral-200 p-6">
-          <div className="flex items-start gap-3">
-            <span className="text-2xl">🧠</span>
-            <div>
-              <h2 className="font-bold text-neutral-900 mb-1">Мы поняли вашу идею так:</h2>
-              <p className="text-neutral-700">{summary}</p>
-            </div>
-          </div>
-        </div>
+        <Card>
+          <CardHeader
+            icon={<Brain className="w-6 h-6 text-primary-500" />}
+            title="Мы поняли вашу идею так:"
+            subtitle={summary}
+          />
+        </Card>
 
         {/* Context Badges */}
         <div className="flex flex-wrap gap-2">
           {context.industry && (
-            <span className="inline-flex items-center rounded-full bg-primary-50 px-3 py-1 text-xs font-medium text-primary-700">
-              {context.industry}
-            </span>
+            <Badge color="primary">{context.industry}</Badge>
           )}
           {context.customer_type && (
-            <span className="inline-flex items-center rounded-full bg-accent-400/10 px-3 py-1 text-xs font-medium text-accent-700">
-              {context.customer_type.toUpperCase()}
-            </span>
+            <Badge color="accent">{context.customer_type.toUpperCase()}</Badge>
           )}
           {context.geography && (
-            <span className="inline-flex items-center rounded-full bg-success-50 px-3 py-1 text-xs font-medium text-success-700">
-              {context.geography}
-            </span>
+            <Badge color="success">{context.geography}</Badge>
           )}
         </div>
 
         {/* Questions */}
         {questions.map((q) => (
-          <div key={q.field} className="bg-white rounded-2xl shadow-sm border border-neutral-200 p-6">
+          <Card key={q.field}>
             <p className="font-medium text-neutral-900 mb-3">{q.question}</p>
             <div className="flex flex-wrap gap-2">
               {q.options.map((option) => (
@@ -79,17 +76,20 @@ export function SmartQuestionsScreen({
                 </button>
               ))}
             </div>
-          </div>
+          </Card>
         ))}
 
         {/* Action Button */}
-        <button
+        <Button
+          variant="primary"
+          size="md"
+          fullWidth
+          icon={<Play className="w-5 h-5" />}
           onClick={onStartResearch}
-          className="w-full bg-primary-600 hover:bg-primary-700 text-white font-medium py-3 px-6 rounded-xl transition-colors cursor-pointer"
         >
           {questions.length === 0 ? "Всё верно, начать анализ" : "Начать анализ"}
-        </button>
+        </Button>
       </div>
-    </div>
+    </Layout>
   );
 }
