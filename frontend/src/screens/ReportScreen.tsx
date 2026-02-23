@@ -12,6 +12,7 @@ import { CompetitorCard } from "../components/CompetitorCard";
 import { MarketSizeCards } from "../components/MarketSizeCards";
 import { MarketDetailCards } from "../components/MarketDetailCards";
 import { StartupWisdomCard } from "../components/StartupWisdomCard";
+import { DiscussionsCard } from "../components/DiscussionsCard";
 import { Heading, Text } from "../components/Typography";
 import { Button } from "../components/Button";
 
@@ -75,6 +76,11 @@ export function ReportScreen({
               <OpportunitiesCard opportunities={report.user_voice.opportunities} />
             )}
           </div>
+        )}
+
+        {/* Discussions — Reddit/HN discussion items */}
+        {report.user_voice?.items && report.user_voice.items.length > 0 && (
+          <DiscussionsCard items={report.user_voice.items} />
         )}
 
         {/* Recommendations + Risks — Two-column row */}

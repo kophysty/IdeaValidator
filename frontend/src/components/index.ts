@@ -48,6 +48,9 @@ export { StartupWisdomCard } from "./StartupWisdomCard";
 // SubcategoryScoreBars (Horizontal score bars for report dashboard)
 export { SubcategoryScoreBars } from "./SubcategoryScoreBars";
 
+// DiscussionsCard (Reddit/HN discussion items for report dashboard)
+export { DiscussionsCard } from "./DiscussionsCard";
+
 // AgentCard (Research agent status card for Screen 3)
 export { AgentCard } from "./AgentCard";
 export type { AgentAccent, AgentCardProps } from "./AgentCard";

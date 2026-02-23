@@ -78,7 +78,50 @@ const DEMO_REPORT: FullReport = {
     ],
   },
   user_voice: {
-    items: [],
+    items: [
+      {
+        source: "Reddit r/startups",
+        title: "I built an AI tool to validate startup ideas — here's what I learned",
+        url: "https://www.reddit.com/r/startups/comments/example1",
+        summary: "Автор делится опытом создания инструмента валидации идей. Получил положительные отзывы, но отмечает сложности с получением реальных рыночных данных.",
+        sentiment: "positive",
+      },
+      {
+        source: "HackerNews",
+        title: "Show HN: Instant startup idea validation with real market data",
+        url: "https://news.ycombinator.com/item?id=example2",
+        summary: "Обсуждение на HN показывает высокий интерес к автоматической валидации идей. Комментаторы отмечают важность real-time данных.",
+        sentiment: "positive",
+      },
+      {
+        source: "Reddit r/SaaS",
+        title: "What tools do you use to validate SaaS ideas before building?",
+        url: "https://www.reddit.com/r/SaaS/comments/example3",
+        summary: "Пользователи жалуются на отсутствие комплексных инструментов для валидации. Большинство используют ручной research.",
+        sentiment: "neutral",
+      },
+      {
+        source: "HackerNews",
+        title: "Why most startup validation tools give useless generic advice",
+        url: "https://news.ycombinator.com/item?id=example4",
+        summary: "Критика существующих инструментов валидации за generic LLM-ответы без реальных данных рынка и конкурентов.",
+        sentiment: "negative",
+      },
+      {
+        source: "Reddit r/Entrepreneur",
+        title: "How I validated my startup idea in 24 hours using AI research",
+        url: "https://www.reddit.com/r/Entrepreneur/comments/example5",
+        summary: "Пост описывает успешный опыт быстрой валидации идеи с помощью AI-инструментов. 200+ апвотов.",
+        sentiment: "positive",
+      },
+      {
+        source: "HackerNews",
+        title: "The problem with AI-powered market research tools",
+        url: "https://news.ycombinator.com/item?id=example6",
+        summary: "Автор указывает на проблемы точности данных в AI-инструментах, но признаёт их потенциал при правильной реализации.",
+        sentiment: "neutral",
+      },
+    ],
     pain_points: [
       "Нет быстрого способа проверить идею без затрат",
       "Существующие инструменты дают generic ответы без реальных данных",
