@@ -30,6 +30,12 @@ export { CompetitorOpportunityCard } from "./CompetitorOpportunityCard";
 // MarketSizeCards (TAM/SAM/SOM cards for report dashboard)
 export { MarketSizeCards } from "./MarketSizeCards";
 
+// RisksCard (Warning-styled risks list for report dashboard)
+export { RisksCard } from "./RisksCard";
+
+// StartupWisdomCard (AI joke/metaphor at bottom of report dashboard)
+export { StartupWisdomCard } from "./StartupWisdomCard";
+
 // AgentCard (Research agent status card for Screen 3)
 export { AgentCard } from "./AgentCard";
 export type { AgentAccent, AgentCardProps } from "./AgentCard";

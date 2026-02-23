@@ -12,8 +12,11 @@ import { Layout } from "../components/Layout";
 import { Card } from "../components/Card";
 import { IdeaScoreCard } from "../components/IdeaScoreCard";
 import { PainPointsCard } from "../components/PainPointsCard";
+import { RecommendationsCard } from "../components/RecommendationsCard";
+import { RisksCard } from "../components/RisksCard";
 import { CompetitorOpportunityCard } from "../components/CompetitorOpportunityCard";
 import { MarketSizeCards } from "../components/MarketSizeCards";
+import { StartupWisdomCard } from "../components/StartupWisdomCard";
 import { Heading, Text } from "../components/Typography";
 import { Button } from "../components/Button";
 
@@ -109,6 +112,15 @@ export function ReportScreen({
           <PainPointsCard painPoints={report.user_voice.pain_points} />
         )}
 
+        {/* Recommendations + Risks — Two-column row */}
+        {((scorer.recommendations && scorer.recommendations.length > 0) ||
+          (scorer.risks && scorer.risks.length > 0)) && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <RecommendationsCard recommendations={scorer.recommendations} />
+            <RisksCard risks={scorer.risks} />
+          </div>
+        )}
+
         {/* Competitor Opportunity Card */}
         {report.competitor_scout?.opportunity && (
           <CompetitorOpportunityCard
@@ -123,6 +135,11 @@ export function ReportScreen({
             sam={report.market_analyst.sam}
             som={report.market_analyst.som}
           />
+        )}
+
+        {/* Startup Wisdom — AI-generated joke/metaphor */}
+        {scorer.startup_wisdom && (
+          <StartupWisdomCard wisdom={scorer.startup_wisdom} />
         )}
       </div>
     </Layout>
