@@ -27,6 +27,9 @@ export { PainPointsCard } from "./PainPointsCard";
 // CompetitorOpportunityCard (Gradient accent card for competitor section)
 export { CompetitorOpportunityCard } from "./CompetitorOpportunityCard";
 
+// CompetitorCard (Individual competitor card with strengths/weaknesses)
+export { CompetitorCard } from "./CompetitorCard";
+
 // MarketSizeCards (TAM/SAM/SOM cards for report dashboard)
 export { MarketSizeCards } from "./MarketSizeCards";
 
@@ -35,6 +38,9 @@ export { RisksCard } from "./RisksCard";
 
 // StartupWisdomCard (AI joke/metaphor at bottom of report dashboard)
 export { StartupWisdomCard } from "./StartupWisdomCard";
+
+// SubcategoryScoreBars (Horizontal score bars for report dashboard)
+export { SubcategoryScoreBars } from "./SubcategoryScoreBars";
 
 // AgentCard (Research agent status card for Screen 3)
 export { AgentCard } from "./AgentCard";

@@ -1,20 +1,13 @@
-import { RefreshCw } from "lucide-react";
-import {
-  RadarChart,
-  PolarGrid,
-  PolarAngleAxis,
-  PolarRadiusAxis,
-  Radar,
-  ResponsiveContainer,
-} from "recharts";
+import { RefreshCw, Swords } from "lucide-react";
 import type { FullReport } from "../types";
 import { Layout } from "../components/Layout";
-import { Card } from "../components/Card";
 import { IdeaScoreCard } from "../components/IdeaScoreCard";
+import { SubcategoryScoreBars } from "../components/SubcategoryScoreBars";
 import { PainPointsCard } from "../components/PainPointsCard";
 import { RecommendationsCard } from "../components/RecommendationsCard";
 import { RisksCard } from "../components/RisksCard";
 import { CompetitorOpportunityCard } from "../components/CompetitorOpportunityCard";
+import { CompetitorCard } from "../components/CompetitorCard";
 import { MarketSizeCards } from "../components/MarketSizeCards";
 import { StartupWisdomCard } from "../components/StartupWisdomCard";
 import { Heading, Text } from "../components/Typography";
@@ -39,13 +32,6 @@ export function ReportScreen({
 }: ReportScreenProps) {
   const { scorer } = report;
 
-  // Build radar chart data from score categories
-  const radarData = scorer.categories.map((cat) => ({
-    subject: cat.name,
-    score: cat.score,
-    fullMark: 100,
-  }));
-
   return (
     <Layout variant="neutral" footer="Powered by SuperMVP.space — AI-first MVP разработка">
       <div data-testid="screen-report" className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
@@ -67,44 +53,13 @@ export function ReportScreen({
           </Button>
         </div>
 
-        {/* Score + Radar Chart */}
+        {/* Score + Subcategory Bars */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Overall Score — Circular Progress Bar */}
+          {/* LEFT: Overall Score — Circular Progress Bar */}
           <IdeaScoreCard score={scorer.total} />
 
-          {/* Radar Chart (Recharts) */}
-          <Card padding="md">
-            <Text variant="muted" className="text-center mb-2">
-              Оценка по категориям
-            </Text>
-            {radarData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={250}>
-                <RadarChart data={radarData}>
-                  <PolarGrid stroke="#e2e8f0" />
-                  <PolarAngleAxis
-                    dataKey="subject"
-                    tick={{ fontSize: 12, fill: "#64748b" }}
-                  />
-                  <PolarRadiusAxis
-                    angle={30}
-                    domain={[0, 100]}
-                    tick={{ fontSize: 10, fill: "#94a3b8" }}
-                  />
-                  <Radar
-                    name="Score"
-                    dataKey="score"
-                    stroke="#6366f1"
-                    fill="#6366f1"
-                    fillOpacity={0.3}
-                  />
-                </RadarChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-[250px] flex items-center justify-center">
-                <Text variant="muted">Нет данных для графика</Text>
-              </div>
-            )}
-          </Card>
+          {/* RIGHT: 5 Subcategory Horizontal Progress Bars */}
+          <SubcategoryScoreBars categories={scorer.categories} />
         </div>
 
         {/* Pain Points — User Voice */}
@@ -126,6 +81,25 @@ export function ReportScreen({
           <CompetitorOpportunityCard
             opportunity={report.competitor_scout.opportunity}
           />
+        )}
+
+        {/* Competitor Cards — 5-8 cards vertically */}
+        {report.competitor_scout?.competitors &&
+          report.competitor_scout.competitors.length > 0 && (
+          <div data-testid="competitor-cards-section">
+            <div className="flex items-center gap-2 mb-4">
+              <Swords className="w-5 h-5 text-primary-600" />
+              <Heading level={2}>Конкуренты</Heading>
+              <Text variant="muted" className="ml-1">
+                ({report.competitor_scout.competitors.length})
+              </Text>
+            </div>
+            <div className="space-y-4">
+              {report.competitor_scout.competitors.map((competitor, idx) => (
+                <CompetitorCard key={idx} competitor={competitor} />
+              ))}
+            </div>
+          </div>
         )}
 
         {/* Market Size — TAM / SAM / SOM */}
