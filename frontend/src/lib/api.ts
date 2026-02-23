@@ -39,7 +39,7 @@ export type ResearchReport = FullReport;
 // Base URL for API requests.
 // In development with Vite proxy, we use relative paths ("/api/...").
 // Can be overridden for production or direct backend access.
-const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8100";
+const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8090";
 
 // ---------------------------------------------------------------------------
 // Error Handling
