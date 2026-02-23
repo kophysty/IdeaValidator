@@ -4,8 +4,13 @@ IdeaValidator Backend - FastAPI Application.
 Main application entry point. Sets up the FastAPI app, middleware, and routes.
 """
 
+import asyncio
+import json
+from typing import AsyncGenerator
+
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
+from sse_starlette.sse import EventSourceResponse
 
 from app.config import settings
 from app.models import (
@@ -14,6 +19,7 @@ from app.models import (
     ContextData,
     FullReport,
     IdeaInput,
+    ResearchInput,
 )
 from app.agents.competitor_scout import generate_search_queries
 from app.agents.market_analyst import market_analyst
@@ -364,4 +370,202 @@ async def report_schema() -> FullReport:
             risks=["Риск 1", "Риск 2"],
             startup_wisdom="Стартап — это когда ты работаешь 80 часов, чтобы не работать 40.",
         ),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Research Pipeline SSE Endpoint
+# ---------------------------------------------------------------------------
+
+async def _research_event_generator(
+    research_input: ResearchInput,
+) -> AsyncGenerator[dict, None]:
+    """
+    Generate SSE events for the research pipeline.
+
+    Sends 'progress' events as each agent starts/completes, then a final
+    'report' event with all combined results.
+
+    TODO: Replace simulation with real orchestrator when agents are integrated.
+    """
+    from app.models.report import (
+        Competitor,
+        CompetitorAnalysis,
+        IdeaScore,
+        MarketData,
+        ScoreCategory,
+        UserVoiceData,
+        UserVoiceItem,
+    )
+
+    agents = ["competitor_scout", "market_analyst", "user_voice", "scorer"]
+    agent_messages = {
+        "competitor_scout": {
+            "running": "Ищем конкурентов...",
+            "done": "Найдены конкуренты",
+        },
+        "market_analyst": {
+            "running": "Анализируем рынок...",
+            "done": "Рынок проанализирован",
+        },
+        "user_voice": {
+            "running": "Собираем мнения пользователей...",
+            "done": "Мнения собраны",
+        },
+        "scorer": {
+            "running": "Считаем итоговую оценку...",
+            "done": "Оценка готова",
+        },
+    }
+
+    # Send initial "running" status for all agents
+    for agent in agents:
+        yield {
+            "event": "progress",
+            "data": json.dumps(
+                {
+                    "agent": agent,
+                    "status": "running",
+                    "message": agent_messages[agent]["running"],
+                },
+                ensure_ascii=False,
+            ),
+        }
+        await asyncio.sleep(0.3)
+
+    # Simulate agent completion one by one with delays
+    for agent in agents:
+        await asyncio.sleep(1.0)
+        yield {
+            "event": "progress",
+            "data": json.dumps(
+                {
+                    "agent": agent,
+                    "status": "done",
+                    "message": agent_messages[agent]["done"],
+                },
+                ensure_ascii=False,
+            ),
+        }
+
+    # Build the final report
+    industry = research_input.context.industry or "Technology"
+    problem = research_input.context.problem or research_input.description[:100]
+
+    report = FullReport(
+        competitor_scout=CompetitorAnalysis(
+            competitors=[
+                Competitor(
+                    name="Competitor A",
+                    url="https://example.com/a",
+                    description=f"Existing solution in {industry} space",
+                    pricing="$29/month",
+                    strengths=["Established brand", "Large user base"],
+                    weaknesses=["Slow innovation", "High pricing"],
+                ),
+                Competitor(
+                    name="Competitor B",
+                    url="https://example.com/b",
+                    description=f"Emerging competitor addressing {problem[:50]}",
+                    pricing="$15/month",
+                    strengths=["Modern UX", "API-first"],
+                    weaknesses=["Small team", "Limited features"],
+                ),
+            ],
+            opportunity=f"Gap in {industry} market for specialized solution",
+            positioning_summary=f"Strong opportunity in the {industry} segment",
+        ),
+        market_analyst=MarketData(
+            tam="$4.7B",
+            sam="$840M",
+            som="$50M",
+            stage="growing",
+            cagr="12.5%",
+            sources=["https://example.com/market-report"],
+        ),
+        user_voice=UserVoiceData(
+            items=[
+                UserVoiceItem(
+                    source="Reddit r/startups",
+                    title=f"Discussion about {industry} solutions",
+                    url="https://reddit.com/r/startups/example",
+                    summary=f"Users discussing pain points related to {problem[:50]}",
+                    sentiment="positive",
+                ),
+                UserVoiceItem(
+                    source="HackerNews",
+                    title=f"Show HN: New approach to {industry}",
+                    url="https://news.ycombinator.com/item?id=12345",
+                    summary="Community showing interest in innovative approaches",
+                    sentiment="neutral",
+                ),
+            ],
+            pain_points=[
+                "Current solutions are too expensive",
+                "Poor user experience",
+                "Lack of automation",
+            ],
+            opportunities=[
+                "Growing demand for AI-powered solutions",
+                "Underserved market segment",
+            ],
+        ),
+        scorer=IdeaScore(
+            total=72,
+            categories=[
+                ScoreCategory(
+                    name="Рыночный потенциал", score=80, comment="Растущий рынок"
+                ),
+                ScoreCategory(
+                    name="Уровень конкуренции",
+                    score=65,
+                    comment="Средняя конкуренция",
+                ),
+                ScoreCategory(
+                    name="Реализуемость", score=75, comment="Технически реализуемо"
+                ),
+                ScoreCategory(
+                    name="Тайминг", score=70, comment="Хороший момент для входа"
+                ),
+                ScoreCategory(
+                    name="Уникальность",
+                    score=68,
+                    comment="Умеренная дифференциация",
+                ),
+            ],
+            recommendations=[
+                "Focus on a specific niche first",
+                "Build an MVP and validate with users",
+                "Consider freemium pricing model",
+            ],
+            risks=[
+                "Large incumbents may copy the feature",
+                "Market timing uncertainty",
+            ],
+            startup_wisdom="Стартап — это марафон, который начинается со спринта.",
+        ),
+    )
+
+    # Send final report event
+    await asyncio.sleep(0.5)
+    yield {
+        "event": "report",
+        "data": report.model_dump_json(),
+    }
+
+
+@app.post("/api/research")
+async def start_research(request: ResearchInput) -> EventSourceResponse:
+    """
+    Start the research pipeline and stream progress via SSE.
+
+    Accepts the idea description and context, then streams:
+    - 'progress' events as each agent starts and completes
+    - 'report' event with the final combined report
+
+    Uses POST because the request body contains the research parameters.
+    """
+    return EventSourceResponse(
+        _research_event_generator(request),
+        media_type="text/event-stream",
     )
