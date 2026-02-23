@@ -324,3 +324,36 @@ NEXT:
 - Backend needs: Reddit RSS service, HackerNews API service
 - Backend needs: SSE streaming orchestrator for research progress
 - Frontend needs: Report dashboard sections, charts, SSE integration
+
+=== Session 11 - 2026-02-23 ===
+
+COMPLETED:
+- Feature #15: HackerNews Algolia API Service (PASSING)
+  - Created backend/app/services/hn_service.py
+  - Implemented async search_hn(query, hits_per_page=10, min_points=10) function
+  - Uses httpx AsyncClient for async HTTP GET to https://hn.algolia.com/api/v1/search
+  - Parses JSON response, extracts hits[] with title, url, points, num_comments, author, objectID
+  - Filters stories with 10+ points for relevance (configurable min_points)
+  - Builds HN discussion URL fallback for "Ask HN"/"Show HN" text posts without external URL
+  - HNStory dataclass with to_dict() for JSON serialization
+  - HNService class with singleton pattern (hn_service) for app consistency
+  - Graceful error handling: HTTPStatusError, RequestError, ValueError, generic Exception
+  - Added /api/search/hn GET endpoint to main.py with q, hits_per_page, min_points params
+  - Updated services/__init__.py with HN exports
+  - Verified via curl: real results from Algolia API (e.g. "My startup validation process" 111pts)
+  - Verified via Swagger UI: endpoint visible, Try it out returns real data with 200 status
+  - Zero console errors, no mock data patterns
+  - Tested edge cases: custom params, min_points=0, missing query (422 validation error)
+
+NOTES:
+- hn_service.py skeleton was previously added by session 8 agent; this session added full implementation
+- Backend running on port 8081 for this session
+- Linter auto-refactored main.py to move models to backend/app/models/ (by another parallel agent)
+- httpx used for HTTP (already a dependency from requirements)
+
+PROGRESS: 8/68 features passing (11.8%)
+
+NEXT:
+- Backend needs: Research agents using search + llm + hn services
+- Backend needs: SSE streaming orchestrator for research progress
+- Frontend needs: Report dashboard sections, charts, SSE integration
