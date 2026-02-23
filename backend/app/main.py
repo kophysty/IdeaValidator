@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from app.config import settings
+from app.services.hn_service import hn_service
 from app.services.llm_service import LLMServiceError, llm_service
 from app.services.reddit_service import reddit_service
 from app.services.search_service import search_service
@@ -182,6 +183,30 @@ async def search_reddit(
         "query": q,
         "count": len(results),
         "subreddits": reddit_service.default_subreddits,
+        "results": [r.to_dict() for r in results],
+    }
+
+
+# ---------------------------------------------------------------------------
+# HackerNews Algolia Search Endpoints
+# ---------------------------------------------------------------------------
+
+@app.get("/api/search/hn")
+async def search_hackernews(
+    q: str = Query(..., min_length=1, description="Search query"),
+    hits_per_page: int = Query(10, ge=1, le=50, description="Max results"),
+    min_points: int = Query(10, ge=0, description="Minimum story points"),
+) -> dict:
+    """Search HackerNews stories via the Algolia API."""
+    results = await hn_service.search(
+        query=q,
+        hits_per_page=hits_per_page,
+        min_points=min_points,
+    )
+    return {
+        "query": q,
+        "count": len(results),
+        "min_points": min_points,
         "results": [r.to_dict() for r in results],
     }
 
