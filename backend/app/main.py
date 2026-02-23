@@ -96,37 +96,53 @@ async def analyze_idea(request: IdeaInput) -> AnalyzeIdeaResponse:
     """
     Analyze a startup idea: extract context, generate summary and clarifying questions.
 
-    This endpoint will use Claude to extract structured context from the idea description.
-    Returns a placeholder response until the LLM service is fully integrated.
+    Uses Claude to extract structured context (problem, solution, customer_type,
+    industry, geography) from the idea description. Returns null for fields that
+    cannot be determined, with clarifying questions for null fields.
+
+    When the LLM service is not configured, falls back to a basic response
+    with all fields null and standard clarifying questions.
     """
-    # TODO: Integrate with LLM service for real context extraction
-    return AnalyzeIdeaResponse(
-        context=ContextData(
-            problem=None,
-            solution=None,
-            customer_type=None,
-            industry=None,
-            geography=None,
-        ),
-        summary=f"Мы получили вашу идею: {request.description[:100]}",
-        questions=[
-            ClarifyingQuestion(
-                field="industry",
-                question="К какой отрасли относится ваш продукт?",
-                options=["SaaS", "E-commerce", "FinTech", "EdTech", "Другое"],
+    if llm_service.is_configured:
+        try:
+            return await llm_service.extract_context(
+                idea_description=request.description,
+            )
+        except LLMServiceError as e:
+            raise HTTPException(
+                status_code=503,
+                detail=f"LLM service error: {str(e)}",
+            )
+    else:
+        # Fallback when LLM is not configured — return basic response
+        # with all null fields and standard clarifying questions
+        return AnalyzeIdeaResponse(
+            context=ContextData(
+                problem=None,
+                solution=None,
+                customer_type=None,
+                industry=None,
+                geography=None,
             ),
-            ClarifyingQuestion(
-                field="customer_type",
-                question="Кто ваш основной клиент?",
-                options=["B2B (бизнесы)", "B2C (потребители)", "Оба"],
-            ),
-            ClarifyingQuestion(
-                field="geography",
-                question="Какой основной рынок для вашего продукта?",
-                options=["Россия / СНГ", "Глобально", "Конкретный регион"],
-            ),
-        ],
-    )
+            summary=f"Мы получили вашу идею: {request.description[:100]}",
+            questions=[
+                ClarifyingQuestion(
+                    field="industry",
+                    question="К какой отрасли относится ваш продукт?",
+                    options=["SaaS", "E-commerce", "FinTech", "EdTech", "Другое"],
+                ),
+                ClarifyingQuestion(
+                    field="customer_type",
+                    question="Кто ваш основной клиент?",
+                    options=["B2B (бизнесы)", "B2C (потребители)", "Оба"],
+                ),
+                ClarifyingQuestion(
+                    field="geography",
+                    question="Какой основной рынок для вашего продукта?",
+                    options=["Россия / СНГ", "Глобально", "Конкретный регион"],
+                ),
+            ],
+        )
 
 
 # ---------------------------------------------------------------------------

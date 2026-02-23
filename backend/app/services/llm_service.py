@@ -19,8 +19,72 @@ from typing import Any
 import anthropic
 
 from app.config import settings
+from app.models.idea import (
+    AnalyzeIdeaResponse,
+    ClarifyingQuestion,
+    ContextData,
+)
 
 logger = logging.getLogger(__name__)
+
+
+# ---------------------------------------------------------------------------
+# Context extraction prompt constants
+# ---------------------------------------------------------------------------
+
+CONTEXT_EXTRACTION_SYSTEM_PROMPT = """\
+Ты — AI-ассистент для валидации стартап-идей. Твоя задача — проанализировать описание идеи \
+и извлечь из него структурированный контекст.
+
+## Что нужно извлечь
+
+Из текста описания идеи определи 5 полей:
+
+1. **problem** (string | null) — Какую проблему решает стартап? Опиши кратко на русском, 1-2 предложения.
+2. **solution** (string | null) — Какое решение предлагается? Опиши кратко на русском, 1-2 предложения.
+3. **customer_type** (string | null) — Тип клиента. Строго одно из значений: "b2b", "b2c", "both", или null.
+4. **industry** (string | null) — Отрасль/вертикаль (например: "SaaS", "FinTech", "EdTech", "HealthTech", "E-commerce"). На английском.
+5. **geography** (string | null) — Целевой рынок. Строго одно из значений: "russia_cis", "global", "specific", или null.
+
+## Правила
+
+- Если ты НЕ МОЖЕШЬ определить значение поля из текста — ставь null.
+- НЕ придумывай то, чего нет в описании. Лучше поставить null, чем угадывать.
+- customer_type может быть ТОЛЬКО: "b2b", "b2c", "both", или null.
+- geography может быть ТОЛЬКО: "russia_cis", "global", "specific", или null.
+
+## Summary (обязательно)
+
+Напиши краткое резюме на русском (1-2 предложения), начинающееся с "Вы предлагаете..." или "Ваша идея — ..." \
+Это будет показано пользователю как подтверждение: "Мы поняли вашу идею так: [summary]".
+
+## Уточняющие вопросы
+
+Для КАЖДОГО поля, которое ты поставил null, сгенерируй один уточняющий вопрос на русском. \
+К каждому вопросу предложи 3-5 вариантов ответа.
+
+Максимум 3 вопроса (приоритет: industry > customer_type > geography > solution > problem).
+
+## Формат ответа (СТРОГО JSON)
+
+{
+  "context": {
+    "problem": "<string или null>",
+    "solution": "<string или null>",
+    "customer_type": "<b2b|b2c|both или null>",
+    "industry": "<string или null>",
+    "geography": "<russia_cis|global|specific или null>"
+  },
+  "summary": "<string на русском>",
+  "questions": [
+    {
+      "field": "<имя поля из context>",
+      "question": "<вопрос на русском>",
+      "options": ["вариант1", "вариант2", "вариант3"]
+    }
+  ]
+}
+"""
 
 
 # ---------------------------------------------------------------------------
@@ -324,6 +388,133 @@ class LLMService:
             max_tokens=max_tokens,
             temperature=temperature,
         )
+
+    async def extract_context(
+        self,
+        *,
+        idea_description: str,
+    ) -> AnalyzeIdeaResponse:
+        """
+        Extract structured context from a startup idea description.
+
+        Calls Claude to analyze the idea text and extract:
+        - problem, solution, customer_type, industry, geography
+        - A summary in Russian
+        - 0-3 clarifying questions for any null fields
+
+        Args:
+            idea_description: The startup idea text (min 10 chars).
+
+        Returns:
+            An AnalyzeIdeaResponse with context, summary, and questions.
+
+        Raises:
+            LLMServiceConfigError: If the API key is not configured.
+            LLMServiceAPIError: If the Claude API returns an error.
+            LLMServiceError: For unexpected errors or JSON parsing failures.
+        """
+        logger.info(
+            "Extracting context from idea description "
+            f"({len(idea_description)} chars)..."
+        )
+
+        raw_json = await self.call_with_json(
+            system_prompt=CONTEXT_EXTRACTION_SYSTEM_PROMPT,
+            user_message=idea_description,
+            max_tokens=2048,
+            temperature=0.3,
+        )
+
+        # Strip potential markdown code fences from response
+        cleaned = raw_json.strip()
+        if cleaned.startswith("```"):
+            # Remove opening fence (```json or ```)
+            first_newline = cleaned.index("\n")
+            cleaned = cleaned[first_newline + 1 :]
+        if cleaned.endswith("```"):
+            cleaned = cleaned[: -3]
+        cleaned = cleaned.strip()
+
+        # Parse JSON
+        try:
+            data = json.loads(cleaned)
+        except json.JSONDecodeError as e:
+            logger.error(f"Failed to parse context extraction JSON: {e}")
+            logger.debug(f"Raw response: {raw_json[:500]}")
+            raise LLMServiceError(
+                f"Failed to parse context extraction response as JSON: {e}"
+            ) from e
+
+        # Build ContextData from parsed JSON
+        try:
+            ctx_raw = data.get("context", {})
+
+            # Validate customer_type value
+            customer_type_val = ctx_raw.get("customer_type")
+            if customer_type_val not in ("b2b", "b2c", "both", None):
+                logger.warning(
+                    f"Invalid customer_type '{customer_type_val}', setting to null"
+                )
+                customer_type_val = None
+
+            # Validate geography value
+            geography_val = ctx_raw.get("geography")
+            if geography_val not in ("russia_cis", "global", "specific", None):
+                logger.warning(
+                    f"Invalid geography '{geography_val}', setting to null"
+                )
+                geography_val = None
+
+            context = ContextData(
+                problem=ctx_raw.get("problem"),
+                solution=ctx_raw.get("solution"),
+                customer_type=customer_type_val,
+                industry=ctx_raw.get("industry"),
+                geography=geography_val,
+            )
+
+            # Extract summary (must be in Russian)
+            summary = str(data.get("summary", f"Анализируем вашу идею: {idea_description[:100]}"))
+
+            # Extract clarifying questions (0-3 max)
+            raw_questions = data.get("questions", [])
+            questions: list[ClarifyingQuestion] = []
+            for q_data in raw_questions[:3]:
+                field = str(q_data.get("field", ""))
+                question_text = str(q_data.get("question", ""))
+                options = [str(o) for o in q_data.get("options", [])]
+
+                # Only include questions for fields that are actually null
+                context_dict = context.model_dump()
+                if field in context_dict and context_dict[field] is None and question_text:
+                    questions.append(
+                        ClarifyingQuestion(
+                            field=field,
+                            question=question_text,
+                            options=options if options else ["Не указано"],
+                        )
+                    )
+
+            response = AnalyzeIdeaResponse(
+                context=context,
+                summary=summary,
+                questions=questions,
+            )
+
+            logger.info(
+                f"Context extraction complete: "
+                f"{sum(1 for v in context.model_dump().values() if v is not None)}/5 "
+                f"fields extracted, {len(questions)} questions generated"
+            )
+
+            return response
+
+        except (KeyError, TypeError, ValueError) as e:
+            logger.error(f"Failed to build AnalyzeIdeaResponse from data: {e}")
+            logger.debug(f"Parsed data: {data}")
+            raise LLMServiceError(
+                f"Failed to build context extraction response: {e}"
+            ) from e
 
     async def score_idea(
         self,

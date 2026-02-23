@@ -39,7 +39,7 @@ export type ResearchReport = FullReport;
 // Base URL for API requests.
 // In development with Vite proxy, we use relative paths ("/api/...").
 // Can be overridden for production or direct backend access.
-const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8090";
+const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8100";
 
 // ---------------------------------------------------------------------------
 // Error Handling
@@ -247,6 +247,25 @@ export function startResearch(
   const controller = new AbortController();
   const { signal } = controller;
 
+  // Normalize context values before sending to backend.
+  // The smart-questions UI uses display labels (e.g. "B2B (бизнесы)")
+  // but the backend expects machine values (e.g. "b2b").
+  const CUSTOMER_TYPE_MAP: Record<string, "b2b" | "b2c" | "both"> = {
+    "B2B (бизнесы)": "b2b",
+    "B2C (потребители)": "b2c",
+    "Оба": "both",
+    b2b: "b2b",
+    b2c: "b2c",
+    both: "both",
+  };
+
+  const normalizedContext: ContextData = {
+    ...context,
+    customer_type: context.customer_type
+      ? CUSTOMER_TYPE_MAP[context.customer_type] ?? context.customer_type
+      : null,
+  };
+
   // Launch the async stream reader (fire-and-forget, errors go to onError)
   (async () => {
     const url = `${BASE_URL}/api/research`;
@@ -261,7 +280,7 @@ export function startResearch(
         },
         body: JSON.stringify({
           description,
-          context,
+          context: normalizedContext,
         } satisfies ResearchInput),
         signal,
       });
