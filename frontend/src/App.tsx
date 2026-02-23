@@ -16,6 +16,54 @@ import {
 import type { AgentState } from "./screens";
 
 // ---------------------------------------------------------------------------
+// Demo report data for #demo-report testing route
+// ---------------------------------------------------------------------------
+const DEMO_REPORT: FullReport = {
+  competitor_scout: {
+    competitors: [],
+    opportunity: "AI-powered idea validation is still nascent with no dominant player.",
+    positioning_summary: "First-mover advantage in Russian-speaking market.",
+  },
+  market_analyst: {
+    tam: "$4.7B",
+    sam: "$840M",
+    som: "$50M",
+    stage: "growing",
+    cagr: "12.5%",
+    sources: [],
+  },
+  user_voice: {
+    items: [],
+    pain_points: [
+      "Нет быстрого способа проверить идею без затрат",
+      "Существующие инструменты дают generic ответы без реальных данных",
+      "Сложно найти конкурентов в нишевых рынках",
+    ],
+    opportunities: [],
+  },
+  scorer: {
+    total: 72,
+    categories: [
+      { name: "Рыночный потенциал", score: 80, comment: "Растущий рынок" },
+      { name: "Уровень конкуренции", score: 65, comment: "Средняя конкуренция" },
+      { name: "Уникальность", score: 75, comment: "Сильное отличие" },
+      { name: "Реализуемость", score: 70, comment: "Технически возможно" },
+      { name: "Монетизация", score: 68, comment: "Несколько моделей" },
+    ],
+    recommendations: [
+      "Запустите лендинг с формой предзаказа, чтобы проверить спрос до начала разработки",
+      "Проведите 10 глубинных интервью с потенциальными пользователями из целевого сегмента",
+      "Создайте MVP с минимальным набором функций и запустите бета-тестирование в течение 4 недель",
+    ],
+    risks: [
+      "Высокая зависимость от API Anthropic — рост цен может снизить маржинальность",
+      "DuckDuckGo rate limits могут ограничить масштабирование",
+    ],
+    startup_wisdom: "Ваша идея — как хороший борщ: ингредиенты есть, осталось правильно приготовить!",
+  },
+};
+
+// ---------------------------------------------------------------------------
 // Normalize human-readable answer options to backend-compatible values.
 // The analyze-idea endpoint returns friendly labels (e.g. "B2B (бизнесы)")
 // but the context fields expect machine values (e.g. "b2b").
@@ -52,6 +100,20 @@ const DEFAULT_AGENT_STATES: Record<AgentName, AgentState> = {
 // ---------------------------------------------------------------------------
 
 function App() {
+  // Demo mode: show report demo when URL hash is #demo-report
+  if (window.location.hash === "#demo-report") {
+    return (
+      <ReportScreen
+        ideaText="AI-сервис для мгновенной валидации стартап-идей с реальным research"
+        report={DEMO_REPORT}
+        onNewAnalysis={() => {
+          window.location.hash = "";
+          window.location.reload();
+        }}
+      />
+    );
+  }
+
   // Current wizard step
   const [step, setStep] = useState<WizardStep>("input");
 
