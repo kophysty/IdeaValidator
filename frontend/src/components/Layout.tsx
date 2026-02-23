@@ -39,7 +39,7 @@ export function Layout({
   footer,
 }: LayoutProps) {
   const bgClass: Record<LayoutVariant, string> = {
-    gradient: "bg-gradient-to-br from-primary-100 via-primary-50 to-accent-400/20",
+    gradient: "bg-gradient-to-br from-primary-600 via-primary-500 to-accent-600",
     neutral: "bg-neutral-50",
     dark: "bg-neutral-900",
   };
@@ -57,7 +57,10 @@ export function Layout({
         <div className="w-full max-w-2xl mx-auto px-4 sm:px-6 py-8">
           {children}
           {footer && (
-            <p className="text-xs text-neutral-400 text-center mt-6">
+            <p className={cn(
+              "text-xs text-center mt-6",
+              variant === "gradient" ? "text-white/60" : "text-neutral-400"
+            )}>
               {footer}
             </p>
           )}
@@ -66,7 +69,10 @@ export function Layout({
         <div className="w-full">
           {children}
           {footer && (
-            <p className="text-xs text-neutral-400 text-center py-6">
+            <p className={cn(
+              "text-xs text-center py-6",
+              variant === "gradient" ? "text-white/60" : "text-neutral-400"
+            )}>
               {footer}
             </p>
           )}
