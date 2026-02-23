@@ -9,6 +9,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from app.config import settings
+from app.services.llm_service import LLMServiceError, llm_service
+from app.services.reddit_service import reddit_service
 from app.services.search_service import search_service
 
 app = FastAPI(
@@ -51,6 +53,7 @@ async def health_check() -> dict:
         "config": {
             "anthropic_key_configured": settings.has_anthropic_key,
             "model": settings.ANTHROPIC_MODEL,
+            "llm_service_configured": llm_service.is_configured,
         },
     }
 
@@ -162,4 +165,35 @@ async def search_news(
         "query": q,
         "count": len(results),
         "results": [r.to_dict() for r in results],
+    }
+
+
+# ---------------------------------------------------------------------------
+# Reddit RSS Search Endpoints
+# ---------------------------------------------------------------------------
+
+@app.get("/api/search/reddit")
+async def search_reddit(
+    q: str = Query(..., min_length=1, description="Search query"),
+) -> dict:
+    """Search Reddit discussions via RSS feeds across startup subreddits."""
+    results = await reddit_service.search(query=q)
+    return {
+        "query": q,
+        "count": len(results),
+        "subreddits": reddit_service.default_subreddits,
+        "results": [r.to_dict() for r in results],
+    }
+
+
+# ---------------------------------------------------------------------------
+# LLM Service Status
+# ---------------------------------------------------------------------------
+
+@app.get("/api/llm/status")
+async def llm_status() -> dict:
+    """Check the LLM service configuration status."""
+    return {
+        "configured": llm_service.is_configured,
+        "model": llm_service.model,
     }

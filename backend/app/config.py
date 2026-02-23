@@ -29,7 +29,7 @@ class Settings:
 
         # Server configuration
         self.HOST: str = os.getenv("HOST", "0.0.0.0")
-        self.PORT: int = int(os.getenv("PORT", "8080"))
+        self.PORT: int = int(os.getenv("PORT", "8085"))
 
         # CORS origins (comma-separated)
         self.CORS_ORIGINS: list[str] = os.getenv(
