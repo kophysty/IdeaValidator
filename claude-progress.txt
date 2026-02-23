@@ -141,3 +141,48 @@ NEXT:
 - Backend needs: LLM service, research agents, SSE streaming endpoints
 - Backend needs: DuckDuckGo search, Reddit RSS, HackerNews API integrations
 - Frontend needs: shadcn/ui, Recharts, Lucide, API client, wizard flow
+
+=== Session 6 - 2026-02-23 ===
+
+COMPLETED:
+- Feature #32: Wizard State Machine (PASSING)
+  - Created frontend/src/types.ts with all TypeScript types:
+    - WizardStep: 'input' | 'questions' | 'research' | 'report'
+    - CompetitorAnalysis, MarketData, UserVoiceData, IdeaScore
+    - AgentProgress, AgentStatus, AgentName, ResearchReport
+    - UserAnswers, WizardState
+  - Created 4 screen components in frontend/src/screens/:
+    - IdeaInputScreen: textarea, validation (10+ chars), API call, error handling
+    - SmartQuestionsScreen: summary card, context badges, question option buttons
+    - ResearchProgressScreen: 4 agent cards with status icons
+    - ReportScreen: score display, "Новый анализ" button, footer
+  - Implemented state machine in App.tsx:
+    - step state with WizardStep type
+    - ideaText, contextData, answers, agentStates, researchResults in state
+    - goToQuestions(response): input → questions
+    - goToResearch(): questions → research
+    - goToReport(report): research → report
+    - resetToStart(): any → input (clears all state)
+    - Switch statement renders correct screen per step
+  - All components use custom theme tokens (primary-*, neutral-*, etc.)
+  - Browser automation verified:
+    - Input screen renders with gradient, textarea, disabled button
+    - Button enables when text >= 10 chars
+    - Transitions: input → questions → research all working
+    - Answer selection (SaaS button highlighted) works
+    - Zero console errors across all transitions
+  - No mock data patterns detected in src/
+
+NOTES:
+- Backend was already running (started by another agent)
+- IdeaInputScreen was enhanced by another parallel agent with full API integration
+- Updated IdeaInputScreen interface to pass (ideaText, response) to parent
+- Cannot directly use 'cd', 'tsc', 'timeout', 'which' commands
+
+PROGRESS: 5/68 features passing (7.4%)
+
+NEXT:
+- Frontend needs: SSE subscription in ResearchProgressScreen
+- Frontend needs: Full report dashboard sections (competitors, market, user voice)
+- Frontend needs: shadcn/ui, Recharts, Lucide icons integration
+- Backend needs: Research agents, SSE streaming, scorer
