@@ -421,19 +421,21 @@ async def collect_reddit_discussions(
         logger.warning("No queries generated for Reddit search")
         return UserVoiceRedditResult(queries_used=[], total_raw_results=0)
 
-    # Search Reddit for each query sequentially
-    # (Reddit RSS can be rate-limited, so sequential is safer)
+    # Search Reddit for all queries in parallel for performance
+    # Reddit RSS is separate from DuckDuckGo and doesn't need rate limiting
+    search_tasks = [reddit_service.search(query=q) for q in queries]
+    results_list = await asyncio.gather(*search_tasks, return_exceptions=True)
+
     all_posts: list[RedditPost] = []
-    for query in queries:
-        try:
-            posts = await reddit_service.search(query=query)
-            all_posts.extend(posts)
-            logger.info(
-                f"Reddit search '{query}': {len(posts)} results"
-            )
-        except Exception as e:
+    for i, result in enumerate(results_list):
+        if isinstance(result, Exception):
             logger.error(
-                f"Error searching Reddit for '{query}': {e}"
+                f"Error searching Reddit for '{queries[i]}': {result}"
+            )
+        else:
+            all_posts.extend(result)
+            logger.info(
+                f"Reddit search '{queries[i]}': {len(result)} results"
             )
 
     total_raw = len(all_posts)
@@ -656,7 +658,7 @@ async def synthesize_user_voice(
         response_text = await llm_service.call_with_json(
             system_prompt=USER_VOICE_SYNTHESIS_PROMPT,
             user_message=user_message,
-            max_tokens=4096,
+            max_tokens=3000,
             temperature=0.3,
         )
 

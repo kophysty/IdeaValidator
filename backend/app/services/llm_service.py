@@ -563,7 +563,7 @@ class LLMService:
         raw_json = await self.call_with_json(
             system_prompt=SCORER_SYSTEM_PROMPT,
             user_message=user_message,
-            max_tokens=4096,
+            max_tokens=2048,
             temperature=0.4,
         )
 

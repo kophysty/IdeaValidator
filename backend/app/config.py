@@ -37,7 +37,8 @@ class Settings:
         ).split(",")
 
         # DuckDuckGo search delay (seconds between requests)
-        self.SEARCH_DELAY: float = float(os.getenv("SEARCH_DELAY", "2.5"))
+        # Reduced from 2.5s to 1.0s for performance; still avoids rate limiting
+        self.SEARCH_DELAY: float = float(os.getenv("SEARCH_DELAY", "1.0"))
 
     @property
     def has_anthropic_key(self) -> bool:

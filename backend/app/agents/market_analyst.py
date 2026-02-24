@@ -124,52 +124,40 @@ class MarketAnalyst:
             segment_qualifier = ""
 
         # --- Web search queries (TAM, CAGR, market trends, sizing) ---
+        # Optimized: max 3 web queries to minimize DuckDuckGo rate limiting delays
         web_queries: list[str] = []
 
-        # Core market sizing queries
-        web_queries.append(f"{industry} market size TAM 2024 2025")
-        web_queries.append(f"{industry} CAGR forecast 2025 2030")
-        web_queries.append(f"{industry} market trends {_current_year()}")
+        # Core market sizing + growth in a single comprehensive query
+        web_queries.append(f"{industry} market size TAM CAGR forecast 2025")
 
-        # SAM/SOM estimation queries
+        # Segment or addressable market query
         if segment_qualifier:
             web_queries.append(
-                f"{industry} {segment_qualifier} market size revenue"
+                f"{industry} {segment_qualifier} addressable market revenue"
             )
+        elif problem:
+            problem_short = _truncate(problem, 60)
+            web_queries.append(f"{problem_short} market opportunity size")
         else:
             web_queries.append(f"{industry} addressable market size revenue")
 
-        # Problem-specific market queries
-        if problem:
-            problem_short = _truncate(problem, 60)
-            web_queries.append(f"{problem_short} market opportunity")
-            web_queries.append(f"{problem_short} market trends {_current_year()}")
-
-        # Solution-specific market queries
-        if solution:
-            solution_short = _truncate(solution, 60)
-            web_queries.append(f"{solution_short} market size growth")
-
-        # Geographic-specific queries
+        # Geographic or trend-specific query
         if geo_qualifier and geo_qualifier != "global":
-            web_queries.append(f"{industry} market size {geo_qualifier}")
-
-        # Industry reports and research
-        web_queries.append(f"{industry} industry report market research")
+            web_queries.append(f"{industry} market size {geo_qualifier} {_current_year()}")
+        else:
+            web_queries.append(f"{industry} market trends {_current_year()}")
 
         # --- News search queries (recent trends and developments) ---
+        # Optimized: max 2 news queries
         news_queries: list[str] = []
 
-        news_queries.append(f"{industry} market growth")
-        news_queries.append(f"{industry} industry trends")
-        news_queries.append(f"{industry} funding investment")
+        news_queries.append(f"{industry} market growth funding")
 
         if problem:
             problem_short = _truncate(problem, 50)
-            news_queries.append(f"{problem_short} market")
-
-        if geo_qualifier and geo_qualifier != "global":
-            news_queries.append(f"{industry} market {geo_qualifier}")
+            news_queries.append(f"{problem_short} industry trends")
+        else:
+            news_queries.append(f"{industry} industry trends {_current_year()}")
 
         # Deduplicate while preserving order
         web_queries = _deduplicate(web_queries)
