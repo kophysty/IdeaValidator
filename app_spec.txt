@@ -1,0 +1,747 @@
+<project_specification>
+  <project_name>IdeaValidator</project_name>
+
+  <overview>
+    IDea Validator — веб-приложение для мгновенной валидации стартап-идей. Пользователь описывает идею, AI анализирует и задаёт уточняющие вопросы, 4 параллельных research-агента собирают реальные данные из интернета (конкуренты, рынок, обсуждения на Reddit/HN), и пользователь получает красивый отчёт-дашборд с оценкой 0-100.
+    Ключевая ценность: реальный research по живым данным, а не generic LLM-ответ.
+    Приложение полностью stateless — без базы данных, авторизации, сохранения истории.
+  </overview>
+
+  <technology_stack>
+    <frontend>
+      <framework>React 18+ with Vite and TypeScript</framework>
+      <styling>Tailwind CSS v4</styling>
+      <ui_library>shadcn/ui</ui_library>
+      <charts>Recharts</charts>
+      <icons>Lucide React</icons>
+      <dev_server>localhost:5173</dev_server>
+    </frontend>
+    <backend>
+      <runtime>Python 3.11+</runtime>
+      <framework>FastAPI</framework>
+      <async>asyncio</async>
+      <sse>sse-starlette</sse>
+      <http_client>httpx</http_client>
+      <llm_sdk>anthropic (Python SDK)</llm_sdk>
+      <search>duckduckgo-search</search>
+      <rss_parser>feedparser</rss_parser>
+      <database>none - stateless application</database>
+      <server>localhost:8080</server>
+    </backend>
+    <communication>
+      <api>REST (JSON) + SSE for streaming</api>
+      <cors>Allow http://localhost:5173</cors>
+    </communication>
+    <external_apis>
+      <api name="Claude API (Anthropic)">
+        <requires_key>true (ANTHROPIC_API_KEY in .env)</requires_key>
+        <model>claude-sonnet-4-20250514</model>
+        <usage>Context extraction, research synthesis, scoring, recommendations, startup joke</usage>
+      </api>
+      <api name="DuckDuckGo Search">
+        <requires_key>false</requires_key>
+        <library>duckduckgo-search (pip)</library>
+        <methods>.text(query, max_results=10), .news(query, max_results=5)</methods>
+        <rate_limit>2-3 sec delay between requests</rate_limit>
+      </api>
+      <api name="Reddit RSS">
+        <requires_key>false</requires_key>
+        <url_pattern>https://www.reddit.com/r/{subreddit}/search/.rss?q={query}&amp;sort=relevance&amp;t=year</url_pattern>
+        <subreddits>startups, SaaS, Entrepreneur</subreddits>
+        <parser>feedparser</parser>
+      </api>
+      <api name="HackerNews Algolia API">
+        <requires_key>false</requires_key>
+        <url>https://hn.algolia.com/api/v1/search</url>
+        <params>query, tags=story, hitsPerPage=10</params>
+        <response>JSON with hits[] - title, url, points, num_comments</response>
+      </api>
+    </external_apis>
+  </technology_stack>
+
+  <prerequisites>
+    <environment_setup>
+      - Python 3.11+ installed
+      - Node.js 18+ and npm installed
+      - ANTHROPIC_API_KEY set in backend/.env
+      - Internet access for external API calls (DuckDuckGo, Reddit, HN, Claude)
+    </environment_setup>
+  </prerequisites>
+
+  <feature_count>68</feature_count>
+
+  <security_and_access_control>
+    <user_roles>
+      <role name="anonymous_user">
+        <permissions>
+          - Full access to all functionality (no auth required)
+          - Can submit ideas for analysis
+          - Can view generated reports
+          - Can start new analysis
+        </permissions>
+      </role>
+    </user_roles>
+    <authentication>
+      <method>none - no authentication required</method>
+    </authentication>
+    <sensitive_operations>
+      - None (stateless, no user data stored)
+    </sensitive_operations>
+  </security_and_access_control>
+
+  <user_flow>
+    <description>
+      Single-page wizard with 4 steps (SPA, screen switching via React state):
+      [Ввод идеи] → [Умные вопросы] → [Research в процессе] → [Отчёт-дашборд]
+    </description>
+
+    <step number="1" name="Ввод идеи">
+      <ui_elements>
+        - Hero section with large title "IDea Validator" and subtitle
+        - Gradient background: indigo → purple
+        - White card with form centered on screen
+        - Single textarea: "Опишите вашу стартап-идею в 1-2 предложениях"
+        - Primary button: "Анализировать идею"
+        - Footer text: "Powered by SuperMVP.space" (small, muted)
+      </ui_elements>
+      <behavior>
+        - User types idea description (minimum 10 characters)
+        - Clicks "Анализировать идею"
+        - Shows loading spinner on button
+        - Sends POST /api/analyze-idea
+        - On success: transitions to Step 2
+        - On error: shows error message, button re-enabled
+      </behavior>
+    </step>
+
+    <step number="2" name="Умные вопросы">
+      <backend_logic>
+        LLM receives idea text and extracts structured context in 5-7 seconds:
+        problem, solution, customer_type (b2b/b2c/both), industry, geography.
+        For any field it cannot determine (null) — generates a clarifying question.
+      </backend_logic>
+      <ui_elements>
+        - Summary card with brain icon: "Мы поняли вашу идею так: [summary]"
+        - Badges/tags below summary: industry, B2B/B2C, geography (only for non-null fields)
+        - 0-3 clarifying questions (only for null fields in context):
+          - Each question: text label + clickable option buttons
+          - User clicks an option → field gets filled
+        - Action button: "Начать анализ" (or "Всё верно, начать анализ" if 0 questions)
+      </ui_elements>
+      <behavior>
+        - If LLM extracted everything (0 questions) → user just confirms
+        - If there are questions → user answers by clicking option buttons
+        - On "Начать анализ" click → transitions to Step 3
+      </behavior>
+    </step>
+
+    <step number="3" name="Research в процессе">
+      <backend_logic>
+        4 research agents run:
+        - Competitor Scout, Market Analyst, User Voice — start in PARALLEL
+        - Scorer — starts ONLY after first 3 complete
+        Backend streams progress via SSE events
+      </backend_logic>
+      <ui_elements>
+        - Header: "Исследуем вашу идею"
+        - Subheader: "4 AI-агента работают параллельно"
+        - 4 vertical agent cards:
+          1. Конкуренты (Search icon, blue accent) — "Ищем конкурентов..." → "Конкуренты найдены!"
+          2. Рынок (BarChart icon, green accent) — "Анализируем рынок..." → "Рынок проанализирован!"
+          3. Отзывы (MessageSquare icon, purple accent) — "Читаем Reddit и HackerNews..." → "Отзывы собраны!"
+          4. Оценка (Calculator icon, orange accent) — "Формируем оценку..." → "Оценка готова!"
+        - Each card has 4 visual states:
+          - pending: empty circle icon
+          - running: spinner animation + card highlight/glow
+          - done: green checkmark icon + success message
+          - error: red X icon + error message
+      </ui_elements>
+      <behavior>
+        - SSE subscription starts on mount
+        - Agent status updates in real-time as SSE events arrive
+        - First 3 agents show "running" simultaneously
+        - Scorer shows "pending" until first 3 are "done", then switches to "running"
+        - When all 4 are "done" → auto-transition to Step 4 (report)
+        - Total duration: 40-60 seconds
+      </behavior>
+    </step>
+
+    <step number="4" name="Отчёт-дашборд">
+      <description>
+        NOT a chat! Full UI dashboard with cards, charts, badges on a single scrollable page.
+        All content in Russian.
+      </description>
+      <sections>See detailed report_dashboard section below</sections>
+      <behavior>
+        - "Новый анализ" button returns to Step 1 (resets all state)
+      </behavior>
+    </step>
+  </user_flow>
+
+  <report_dashboard>
+    <section id="header">
+      <title>Header</title>
+      <elements>
+        - Title: "Отчёт валидации"
+        - Subtitle: the user's original idea text
+        - "Новый анализ" button (top right, returns to Step 1)
+      </elements>
+    </section>
+
+    <section id="idea_score">
+      <title>Idea Score (main block, topmost)</title>
+      <elements>
+        - LEFT: Circular progress bar with large Score 0-100
+          - Color: green (≥70), yellow (≥40), red (&lt;40)
+        - RIGHT: 5 subcategory horizontal progress bars:
+          1. Рыночный потенциал (0-100)
+          2. Уровень конкуренции (0-100)
+          3. Реализуемость (0-100)
+          4. Тайминг (0-100)
+          5. Уникальность (0-100)
+          - Each bar colored by same green/yellow/red logic
+          - Each has a short comment text below it
+      </elements>
+    </section>
+
+    <section id="recommendations_risks">
+      <title>Рекомендации и Риски (two cards in a row)</title>
+      <elements>
+        - LEFT card "Следующие шаги": numbered list of 3 actionable recommendations
+        - RIGHT card "Ключевые риски": list of 2-3 risks with warning icons
+      </elements>
+    </section>
+
+    <section id="competitor_analysis">
+      <title>Конкурентный анализ</title>
+      <elements>
+        - Accent card at top: "Ваша возможность" — text about where the idea can win (colored background)
+        - Competitor cards (5-8, vertical layout). Each card:
+          - Competitor name + clickable link to website (opens in new tab)
+          - Pricing badge (if available)
+          - Description 1-2 sentences
+          - Two columns: "Сильные стороны" (green icon + bullets) and "Слабые стороны" (red icon + bullets)
+      </elements>
+    </section>
+
+    <section id="market_overview">
+      <title>Обзор рынка</title>
+      <elements>
+        - 3 cards in a row: TAM / SAM / SOM — each with large number and label
+        - 2 cards in a row below:
+          - CAGR (with trend icon)
+          - Market stage badge: "Растущий" / "Формирующийся" / "Зрелый"
+        - Small text: data sources
+      </elements>
+    </section>
+
+    <section id="user_voice">
+      <title>Голос пользователей</title>
+      <elements>
+        - "Боли пользователей" card — red accent, 3-5 bullet pain points
+        - "Возможности" card — green accent, 2-3 bullet opportunities
+        - Discussion list (5-8 items): title as clickable link + brief summary + source badge (Reddit/HN) + sentiment badge (positive/negative/neutral)
+      </elements>
+    </section>
+
+    <section id="startup_wisdom">
+      <title>Стартап-мудрость (humorous block)</title>
+      <elements>
+        - Card with light background, at the bottom before footer
+        - Contains a witty startup metaphor or quote generated by LLM based on analysis results
+        - Tone: friendly, ironic, positive, connected to actual analysis results
+        - In Russian
+      </elements>
+    </section>
+
+    <section id="footer">
+      <title>Footer</title>
+      <elements>
+        - "Powered by SuperMVP.space — AI-first MVP разработка"
+      </elements>
+    </section>
+  </report_dashboard>
+
+  <core_features>
+    <infrastructure_simplified>
+      - Backend health check endpoint responds correctly
+      - Frontend dev server builds and serves the app
+      - Backend CORS allows frontend origin (localhost:5173)
+    </infrastructure_simplified>
+
+    <api_analyze_idea>
+      - POST /api/analyze-idea accepts JSON with description field
+      - LLM extracts 5 context fields: problem, solution, customer_type, industry, geography
+      - Null fields get clarifying questions (0-3 questions)
+      - Returns summary in Russian
+      - Error handling for Claude API failures
+    </api_analyze_idea>
+
+    <research_competitor_scout>
+      - Forms 2-3 English search queries from context (problem + industry)
+      - Searches DuckDuckGo for 20-30 results
+      - Claude synthesizes 5-8 niche competitors (not obvious giants)
+      - Each competitor: name, url, description, pricing, strengths[], weaknesses[]
+    </research_competitor_scout>
+
+    <research_market_analyst>
+      - Forms market-related search queries (TAM, CAGR, trends)
+      - Searches DuckDuckGo web + news
+      - Claude synthesizes: TAM, SAM, SOM, CAGR, market stage
+      - Includes data sources attribution
+    </research_market_analyst>
+
+    <research_user_voice>
+      - Queries HackerNews Algolia API (stories, 10+ points)
+      - Queries Reddit RSS feeds (startups, SaaS, Entrepreneur subreddits)
+      - Claude extracts: pain_points (3-5), opportunities (2-3)
+      - Each discussion: source, title, url, summary, sentiment
+    </research_user_voice>
+
+    <research_orchestrator>
+      - Runs Competitor Scout, Market Analyst, User Voice in parallel (asyncio)
+      - Scorer starts only after all 3 complete
+      - SSE stream sends progress events per agent (status: pending/running/done/error)
+      - SSE stream sends final report event with all data
+      - Handles individual agent errors gracefully
+    </research_orchestrator>
+
+    <scorer>
+      - Receives all 3 agent results
+      - Generates total Score 0-100 (weighted, not simple average)
+      - Generates 5 subcategory scores with comments
+      - Generates 3 actionable recommendations
+      - Generates 2-3 risks
+      - Generates startup wisdom joke in Russian
+    </scorer>
+
+    <frontend_wizard>
+      - State machine: input → questions → research → report
+      - Clean transitions between steps
+      - "Новый анализ" resets all state to Step 1
+    </frontend_wizard>
+
+    <screen_idea_input>
+      - Hero section with gradient indigo→purple background
+      - Textarea for idea description with placeholder
+      - "Анализировать идею" button with loading state
+      - "Powered by SuperMVP.space" footer text
+      - Input validation (non-empty, minimum length)
+    </screen_idea_input>
+
+    <screen_smart_questions>
+      - Summary card with brain icon showing LLM interpretation
+      - Badges for extracted context fields (industry, B2B/B2C, geography)
+      - Dynamic rendering of 0-3 clarifying questions
+      - Clickable option buttons for each question
+      - Context updates when user selects options
+      - "Начать анализ" button to proceed
+    </screen_smart_questions>
+
+    <screen_research_progress>
+      - 4 agent cards with correct icons (Search, BarChart, MessageSquare, Calculator) and accent colors
+      - Real-time SSE status updates for each agent
+      - Visual states: pending (empty circle), running (spinner+glow), done (checkmark), error (cross)
+      - Auto-navigation to report when all agents complete
+    </screen_research_progress>
+
+    <screen_report_score>
+      - Circular progress bar showing total score 0-100
+      - Dynamic color coding: green ≥70, yellow ≥40, red &lt;40
+      - 5 horizontal subcategory progress bars with colors and comments
+    </screen_report_score>
+
+    <screen_report_recommendations>
+      - "Следующие шаги" card with 3 numbered recommendations
+      - "Ключевые риски" card with warning icons and 2-3 risks
+    </screen_report_recommendations>
+
+    <screen_report_competitors>
+      - "Ваша возможность" accent card
+      - 5-8 competitor cards with name, link, pricing badge, description
+      - Each card: strengths (green) and weaknesses (red) columns
+    </screen_report_competitors>
+
+    <screen_report_market>
+      - TAM/SAM/SOM in 3 cards with large numbers
+      - CAGR with trend icon + market stage badge
+      - Data sources displayed
+    </screen_report_market>
+
+    <screen_report_user_voice>
+      - Pain points card (red accent, 3-5 bullets)
+      - Opportunities card (green accent, 2-3 bullets)
+      - Discussion list with title links, summaries, source badges, sentiment badges
+    </screen_report_user_voice>
+
+    <screen_report_extras>
+      - Startup wisdom joke card (light background)
+      - Report header with idea text and "Новый анализ" button
+      - Footer: "Powered by SuperMVP.space"
+    </screen_report_extras>
+
+    <integration_polish>
+      - End-to-end flow works: input → report in 60-90 seconds
+      - All UI text in Russian
+      - Error handling for network/API failures with user-friendly messages
+    </integration_polish>
+  </core_features>
+
+  <api_contracts>
+    <endpoint name="POST /api/analyze-idea">
+      <request>
+        {
+          "description": "Сервис для автоматического тестирования мобильных приложений с помощью AI"
+        }
+      </request>
+      <response>
+        {
+          "context": {
+            "problem": "Ручное тестирование мобильных приложений медленное и дорогое",
+            "solution": "AI-сервис автоматизирует тестирование",
+            "customer_type": "b2b",
+            "industry": "QA / Software Testing",
+            "geography": null
+          },
+          "summary": "Мы поняли вашу идею так: ...",
+          "questions": [
+            {
+              "field": "geography",
+              "question": "Какой основной рынок для вашего продукта?",
+              "options": ["Россия / СНГ", "Глобально", "Конкретный регион"]
+            }
+          ]
+        }
+      </response>
+      <rules>
+        - context: always 5 fields, null if undetermined
+        - questions: 0-3 items, only for null fields
+        - customer_type: "b2b" | "b2c" | "both" | null
+        - geography: "russia_cis" | "global" | "specific" | null
+      </rules>
+    </endpoint>
+
+    <endpoint name="POST /api/research (SSE stream)">
+      <request>
+        {
+          "description": "...",
+          "context": {
+            "problem": "...",
+            "solution": "...",
+            "customer_type": "b2b",
+            "industry": "QA / Software Testing",
+            "geography": "global"
+          }
+        }
+      </request>
+      <sse_events>
+        <event type="progress">
+          {
+            "agent": "competitor_scout",
+            "status": "running",
+            "message": "Ищем конкурентов..."
+          }
+          Status values: "pending" | "running" | "done" | "error"
+          Agent names: "competitor_scout" | "market_analyst" | "user_voice" | "scorer"
+          When status is "done", includes "data" field with agent results.
+        </event>
+        <event type="report">
+          Final event sent once after all agents complete. Contains:
+          {
+            "competitor_scout": { ...CompetitorAnalysis... },
+            "market_analyst": { ...MarketData... },
+            "user_voice": { ...UserVoiceData... },
+            "scorer": { ...IdeaScore... }
+          }
+        </event>
+      </sse_events>
+    </endpoint>
+  </api_contracts>
+
+  <data_schemas>
+    <schema name="CompetitorAnalysis">
+      {
+        "competitors": [
+          {
+            "name": "string",
+            "url": "string (https://...)",
+            "description": "string (1-2 sentences)",
+            "pricing": "string (e.g., 'от $450/мес') or null",
+            "strengths": ["string", "string"],
+            "weaknesses": ["string", "string"]
+          }
+        ],
+        "opportunity": "string (where the idea can win)",
+        "positioning_summary": "string"
+      }
+    </schema>
+
+    <schema name="MarketData">
+      {
+        "tam": "string (e.g., '$4.7B')",
+        "sam": "string (e.g., '$840M')",
+        "som": "string (e.g., '$50M')",
+        "stage": "growing | emerging | mature",
+        "cagr": "string (e.g., '12.5%')",
+        "sources": ["string", "string"]
+      }
+    </schema>
+
+    <schema name="UserVoiceData">
+      {
+        "items": [
+          {
+            "source": "string (e.g., 'Reddit r/startups', 'HackerNews')",
+            "title": "string",
+            "url": "string",
+            "summary": "string",
+            "sentiment": "positive | negative | neutral"
+          }
+        ],
+        "pain_points": ["string (3-5 items)"],
+        "opportunities": ["string (2-3 items)"]
+      }
+    </schema>
+
+    <schema name="IdeaScore">
+      {
+        "total": "number (0-100)",
+        "categories": [
+          { "name": "Рыночный потенциал", "score": "number (0-100)", "comment": "string" },
+          { "name": "Уровень конкуренции", "score": "number (0-100)", "comment": "string" },
+          { "name": "Реализуемость", "score": "number (0-100)", "comment": "string" },
+          { "name": "Тайминг", "score": "number (0-100)", "comment": "string" },
+          { "name": "Уникальность", "score": "number (0-100)", "comment": "string" }
+        ],
+        "recommendations": ["string (exactly 3)"],
+        "risks": ["string (2-3)"],
+        "startup_wisdom": "string (witty Russian joke/metaphor based on results)"
+      }
+    </schema>
+  </data_schemas>
+
+  <ui_layout>
+    <main_structure>
+      SPA wizard with 4 screens, full-height layout, centered content.
+      No sidebar, no persistent navigation — clean focused experience.
+      Each step is a full-screen view.
+    </main_structure>
+    <step1_layout>
+      Full-screen gradient background (indigo-50 → purple-50).
+      Centered white card (max-w-2xl) with form.
+      Title + subtitle at top, textarea, button at bottom.
+    </step1_layout>
+    <step2_layout>
+      Centered card layout. Summary card at top, badges below, questions below badges.
+      Action button at bottom.
+    </step2_layout>
+    <step3_layout>
+      Centered layout with 4 vertical cards stacked.
+      Each card shows agent icon, name, status indicator, and message.
+    </step3_layout>
+    <step4_layout>
+      Scrollable page, max-width container (max-w-6xl).
+      Sections stack vertically: Header → Score → Recommendations/Risks → Competitors → Market → User Voice → Startup Wisdom → Footer.
+      Cards use grid layouts: 2-column for recommendations/risks, 3-column for TAM/SAM/SOM.
+    </step4_layout>
+  </ui_layout>
+
+  <design_system>
+    <color_palette>
+      <primary>indigo (indigo-600 main, indigo-500 hover, indigo-50 backgrounds)</primary>
+      <neutral>slate (slate-900 text, slate-600 muted, slate-100 borders)</neutral>
+      <gradient>indigo-50 to purple-50 (hero background)</gradient>
+      <semantic_green>green-500 (scores ≥70, strengths, opportunities, done states)</semantic_green>
+      <semantic_yellow>yellow-500 (scores ≥40 and &lt;70, neutral sentiment)</semantic_yellow>
+      <semantic_red>red-500 (scores &lt;40, risks, weaknesses, pain points, error states)</semantic_red>
+      <agent_blue>blue-500 (Competitor Scout accent)</agent_blue>
+      <agent_green>green-500 (Market Analyst accent)</agent_green>
+      <agent_purple>purple-500 (User Voice accent)</agent_purple>
+      <agent_orange>orange-500 (Scorer accent)</agent_orange>
+    </color_palette>
+    <typography>
+      <font>System font stack (Inter preferred if available via CDN)</font>
+      <headings>font-bold, tracking-tight</headings>
+      <body>text-slate-700</body>
+      <muted>text-slate-500, text-sm</muted>
+    </typography>
+    <components>
+      <cards>bg-white, border border-slate-200, rounded-2xl, shadow-sm</cards>
+      <badges>inline-flex, rounded-full, px-3 py-1, text-xs font-medium</badges>
+      <buttons>rounded-xl, font-medium, transition-colors</buttons>
+      <progress_bars>h-2, rounded-full, bg-slate-100 track</progress_bars>
+    </components>
+  </design_system>
+
+  <project_structure>
+    IDea-Validator/
+    ├── backend/
+    │   ├── pyproject.toml          # Python dependencies
+    │   ├── .env                    # API keys (not in git)
+    │   ├── .env.example            # Template
+    │   ├── app/
+    │   │   ├── main.py             # FastAPI app + endpoints + CORS
+    │   │   ├── config.py           # Settings from env
+    │   │   ├── models/             # Pydantic data schemas
+    │   │   │   ├── __init__.py
+    │   │   │   ├── idea.py         # AnalyzeRequest, AnalyzeResponse, IdeaContext
+    │   │   │   ├── research.py     # ResearchRequest, agent result models
+    │   │   │   └── report.py       # CompetitorAnalysis, MarketData, UserVoiceData, IdeaScore
+    │   │   ├── agents/             # 4 research agents
+    │   │   │   ├── __init__.py
+    │   │   │   ├── competitor_scout.py
+    │   │   │   ├── market_analyst.py
+    │   │   │   ├── user_voice.py
+    │   │   │   └── scorer.py
+    │   │   └── services/           # LLM service, orchestrator
+    │   │       ├── __init__.py
+    │   │       ├── llm_service.py  # Claude API wrapper
+    │   │       └── orchestrator.py # Parallel agent execution + SSE
+    │   └── tests/
+    ├── frontend/
+    │   ├── package.json
+    │   ├── vite.config.ts
+    │   ├── postcss.config.js       # Tailwind v4
+    │   ├── tsconfig.json
+    │   ├── index.html
+    │   ├── src/
+    │   │   ├── App.tsx             # Wizard state machine
+    │   │   ├── main.tsx            # Entry point
+    │   │   ├── index.css           # Tailwind imports + globals
+    │   │   ├── types/              # TypeScript types (mirror of backend schemas)
+    │   │   │   └── index.ts
+    │   │   ├── lib/                # API client + SSE helper
+    │   │   │   ├── api.ts          # POST requests to backend
+    │   │   │   └── sse.ts          # SSE subscription helper
+    │   │   └── components/         # UI components by screen
+    │   │       ├── IdeaInput.tsx          # Step 1
+    │   │       ├── SmartQuestions.tsx      # Step 2
+    │   │       ├── ResearchProgress.tsx   # Step 3
+    │   │       ├── ReportDashboard.tsx    # Step 4 (container)
+    │   │       ├── ScoreSection.tsx       # Report: circular score + subcategories
+    │   │       ├── RecommendationsRisks.tsx
+    │   │       ├── CompetitorAnalysis.tsx
+    │   │       ├── MarketOverview.tsx
+    │   │       ├── UserVoiceSection.tsx
+    │   │       ├── StartupWisdom.tsx
+    │   │       └── ui/                    # shadcn/ui components
+    └── docs/
+  </project_structure>
+
+  <implementation_steps>
+    <step number="1">
+      <title>Backend Foundation</title>
+      <tasks>
+        - Scaffold FastAPI app with CORS (allow localhost:5173), health check endpoint
+        - Set up .env / .env.example with ANTHROPIC_API_KEY
+        - Install dependencies: fastapi, uvicorn, sse-starlette, httpx, anthropic, duckduckgo-search, feedparser
+        - Create all Pydantic models (IdeaContext, AnalyzeRequest/Response, ResearchRequest, all result schemas)
+        - Implement LLM service (Claude API wrapper with context extraction and scoring functions)
+        - Implement POST /api/analyze-idea endpoint
+      </tasks>
+    </step>
+
+    <step number="2">
+      <title>Research Agents</title>
+      <tasks>
+        - Implement Competitor Scout: DuckDuckGo search + Claude synthesis of 5-8 niche competitors
+        - Implement Market Analyst: DuckDuckGo web+news search + Claude synthesis of TAM/SAM/SOM/CAGR
+        - Implement User Voice: Reddit RSS + HN Algolia + Claude synthesis of pain points and discussions
+        - Implement Research Orchestrator: parallel agent execution with asyncio
+        - Implement SSE streaming of progress events
+        - Implement POST /api/research SSE endpoint
+        - Implement Scorer: synthesize all results into Score 0-100, recommendations, risks, startup joke
+      </tasks>
+    </step>
+
+    <step number="3">
+      <title>Frontend Foundation</title>
+      <tasks>
+        - Scaffold Vite + React + TypeScript + Tailwind v4 + shadcn/ui project
+        - Create TypeScript type definitions mirroring backend schemas
+        - Implement API client (POST requests to backend)
+        - Implement SSE subscription helper
+        - Implement wizard state machine in App.tsx (input → questions → research → report)
+      </tasks>
+    </step>
+
+    <step number="4">
+      <title>Frontend Screens</title>
+      <tasks>
+        - Build Step 1: Idea Input screen (hero, textarea, button, footer)
+        - Build Step 2: Smart Questions screen (summary card, badges, questions, options)
+        - Build Step 3: Research Progress screen (4 agent cards, live SSE updates, auto-transition)
+        - Build Step 4: Report Dashboard (Score, Recommendations/Risks, Competitors, Market, User Voice, Startup Wisdom, Footer)
+      </tasks>
+    </step>
+
+    <step number="5">
+      <title>Integration and Polish</title>
+      <tasks>
+        - End-to-end testing of full flow (input → report)
+        - Error handling: API failures, network issues, individual agent errors
+        - Loading states and transitions
+        - Edge cases: empty results, very long input, agent timeouts
+        - Verify all UI text is in Russian
+        - Verify full flow completes in 60-90 seconds
+      </tasks>
+    </step>
+  </implementation_steps>
+
+  <success_criteria>
+    <functionality>
+      - Ввод идеи на русском → отчёт на русском
+      - Умные вопросы появляются только когда LLM не смог вывести контекст
+      - 4 агента работают параллельно (первые 3 одновременно, Scorer ждёт)
+      - Live-прогресс: агенты переключают статусы в реальном времени через SSE
+      - Конкуренты: минимум 5 нишевых, с ссылками, pricing, strengths/weaknesses
+      - Рынок: TAM/SAM/SOM отображается корректно
+      - User Voice: реальные ссылки на Reddit/HN обсуждения
+      - Score: круговой прогресс 0-100 + 5 подкатегорий + рекомендации + риски
+      - Стартап-шутка в конце отчёта
+      - Полный flow: 60-90 секунд от ввода до отчёта
+    </functionality>
+    <user_experience>
+      - Чистый, современный, минималистичный дизайн
+      - Визуальная обратная связь на каждом шаге (загрузка, прогресс, результат)
+      - Понятные сообщения об ошибках на русском
+      - Плавные переходы между шагами
+    </user_experience>
+    <technical_quality>
+      - Корректная обработка ошибок (Claude API, DuckDuckGo, Reddit, HN)
+      - Параллельное выполнение агентов (не последовательное)
+      - SSE стриминг работает стабильно
+      - TypeScript типы синхронизированы с backend Pydantic-моделями
+    </technical_quality>
+    <design_polish>
+      - Градиентный фон на первом экране
+      - Цветовое кодирование score (зелёный/жёлтый/красный)
+      - Карточки конкурентов с columns для strengths/weaknesses
+      - Бейджи для источников и sentiment
+    </design_polish>
+  </success_criteria>
+
+  <constraints>
+    <not_implementing>
+      - Авторизация, аккаунты, регистрация
+      - Сохранение истории анализов
+      - PDF export
+      - Unit Economics, Revenue Projections, Business Plan
+      - Telegram бот
+      - Мультиязычность (только русский)
+      - Кеширование, база данных (всё stateless)
+      - Деплой на сервер (только localhost)
+    </not_implementing>
+    <nice_to_have>
+      - Анимация появления блоков отчёта (fade-in по мере скролла)
+      - Scatter plot конкурентов (цена vs функционал)
+      - Возможность кликнуть "Подробнее" на конкуренте
+      - Копирование отчёта в буфер обмена
+    </nice_to_have>
+  </constraints>
+
+  <visual_reference>
+    Visual style reference: IdeaProof application. Similar card-based design for Score and Competitor sections.
+    Our product is significantly simpler but shares the clean dashboard aesthetic.
+  </visual_reference>
+</project_specification>

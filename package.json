@@ -1,0 +1,8 @@
+{
+  "devDependencies": {
+    "playwright-cli": "^0.262.0"
+  },
+  "dependencies": {
+    "@playwright/cli": "^0.1.1"
+  }
+}

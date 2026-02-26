@@ -34,3 +34,18 @@ Thumbs.db
 
 # AutoForge
 .autoforge/
+
+# Claude Code
+.claude/
+
+# Vite cache
+.vite/
+
+# Test artifacts
+*.png
+response*.json
+snapshot_*.md
+
+# Local launch notes
+launch.txt
+frontend/launch_app.txt
